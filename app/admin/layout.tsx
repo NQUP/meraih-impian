@@ -1,0 +1,6 @@
+﻿import { Suspense } from "react";
+import { AdminNavigation } from "@/components/admin-navigation";
+
+export default function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <div className="min-h-screen bg-slate-50 lg:flex"><Suspense fallback={<aside className="admin-sidebar w-full border-b border-slate-200 bg-white px-4 py-4 lg:min-h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r lg:px-4 lg:py-6" aria-hidden="true" />}><AdminNavigation /></Suspense><main className="admin-main min-w-0 flex-1">{children}</main></div>;
+}

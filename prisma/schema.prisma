@@ -1,0 +1,271 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+enum QuestionStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+}
+
+enum QuizStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+model EducationLevel {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique @db.VarChar(50)
+  description String?
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  classes   Class[]
+  subjects  Subject[]
+  questions Question[]
+  users     User[]
+
+  @@map("education_levels")
+}
+
+model Class {
+  id               String   @id @default(uuid()) @db.Uuid
+  name             String   @db.VarChar(50)
+  educationLevelId String   @map("education_level_id") @db.Uuid
+  sortOrder        Int      @default(0) @map("sort_order")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  educationLevel EducationLevel @relation(fields: [educationLevelId], references: [id], onDelete: Cascade)
+  subjects       Subject[]
+  questions      Question[]
+  users          User[]
+
+  @@unique([educationLevelId, name])
+  @@index([educationLevelId])
+  @@map("classes")
+}
+
+model Subject {
+  id               String   @id @default(uuid()) @db.Uuid
+  name             String   @db.VarChar(100)
+  educationLevelId String   @map("education_level_id") @db.Uuid
+  classId          String?  @map("class_id") @db.Uuid
+  description      String?
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  educationLevel EducationLevel @relation(fields: [educationLevelId], references: [id], onDelete: Cascade)
+  class          Class?         @relation(fields: [classId], references: [id], onDelete: SetNull)
+  topics         Topic[]
+  questions      Question[]
+  quizzes        Quiz[]
+
+  @@unique([educationLevelId, classId, name])
+  @@index([educationLevelId])
+  @@index([classId])
+  @@map("subjects")
+}
+
+model Topic {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(150)
+  description String?
+  subjectId   String   @map("subject_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  subject   Subject    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  questions Question[]
+  quizzes   Quiz[]
+
+  @@unique([subjectId, name])
+  @@index([subjectId])
+  @@map("topics")
+}
+
+model Question {
+  id               String         @id @default(uuid()) @db.Uuid
+  code             String         @unique @db.VarChar(64)
+  content          String
+  imageUrl         String?        @map("image_url")
+  subjectId        String         @map("subject_id") @db.Uuid
+  topicId          String?        @map("topic_id") @db.Uuid
+  educationLevelId String         @map("education_level_id") @db.Uuid
+  classId          String?        @map("class_id") @db.Uuid
+  correctAnswer    String         @map("correct_answer") @db.VarChar(10)
+  explanation      String?
+  difficulty       Int            @default(1)
+  status           QuestionStatus @default(DRAFT)
+  createdById      String?        @map("created_by_id") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  subject        Subject          @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  topic          Topic?           @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  educationLevel EducationLevel   @relation(fields: [educationLevelId], references: [id], onDelete: Restrict)
+  class          Class?           @relation(fields: [classId], references: [id], onDelete: SetNull)
+  options        QuestionOption[]
+  quizQuestions  QuizQuestion[]
+  quizAnswers    QuizAnswer[]
+  favorites      Favorite[]
+
+  @@index([subjectId])
+  @@index([topicId])
+  @@index([educationLevelId])
+  @@index([classId])
+  @@index([status])
+  @@index([difficulty])
+  @@map("questions")
+}
+
+model QuestionOption {
+  id         String   @id @default(uuid()) @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  label      String   @db.VarChar(10)
+  content    String
+  isCorrect  Boolean  @default(false) @map("is_correct")
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, label])
+  @@index([questionId])
+  @@map("question_options")
+}
+
+model User {
+  id               String   @id @default(uuid()) @db.Uuid
+  name             String   @db.VarChar(120)
+  email            String   @unique @db.VarChar(255)
+  passwordHash     String   @map("password_hash")
+  role             UserRole @default(STUDENT)
+  educationLevelId String?  @map("education_level_id") @db.Uuid
+  classId          String?  @map("class_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  educationLevel EducationLevel? @relation(fields: [educationLevelId], references: [id], onDelete: SetNull)
+  class          Class?          @relation(fields: [classId], references: [id], onDelete: SetNull)
+  attempts       QuizAttempt[]
+  favorites      Favorite[]
+
+  @@index([role])
+  @@index([educationLevelId])
+  @@index([classId])
+  @@map("users")
+}
+
+model Quiz {
+  id              String     @id @default(uuid()) @db.Uuid
+  title           String     @db.VarChar(160)
+  slug            String     @unique @db.VarChar(180)
+  description     String?
+  subjectId       String     @map("subject_id") @db.Uuid
+  topicId         String?    @map("topic_id") @db.Uuid
+  durationMinutes Int        @default(30) @map("duration_minutes")
+  passingScore    Int        @default(70) @map("passing_score")
+  status          QuizStatus @default(DRAFT)
+  createdById     String?    @map("created_by_id") @db.Uuid
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  subject       Subject        @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  topic         Topic?         @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  quizQuestions QuizQuestion[]
+  attempts      QuizAttempt[]
+
+  @@index([subjectId])
+  @@index([topicId])
+  @@index([status])
+  @@map("quizzes")
+}
+
+model QuizQuestion {
+  id         String   @id @default(uuid()) @db.Uuid
+  quizId     String   @map("quiz_id") @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  quiz     Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@unique([quizId, questionId])
+  @@unique([quizId, sortOrder])
+  @@index([questionId])
+  @@map("quiz_questions")
+}
+
+model QuizAttempt {
+  id           String        @id @default(uuid()) @db.Uuid
+  userId       String        @map("user_id") @db.Uuid
+  quizId       String        @map("quiz_id") @db.Uuid
+  score        Float         @default(0)
+  correctCount Int           @default(0) @map("correct_count")
+  totalCount   Int           @default(0) @map("total_count")
+  status       AttemptStatus @default(IN_PROGRESS)
+  startedAt    DateTime      @default(now()) @map("started_at")
+  completedAt  DateTime?     @map("completed_at")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz    Quiz         @relation(fields: [quizId], references: [id], onDelete: Restrict)
+  answers QuizAnswer[]
+
+  @@index([userId])
+  @@index([quizId])
+  @@index([status])
+  @@map("quiz_attempts")
+}
+
+model QuizAnswer {
+  id               String   @id @default(uuid()) @db.Uuid
+  attemptId        String   @map("attempt_id") @db.Uuid
+  questionId       String   @map("question_id") @db.Uuid
+  selectedLabel    String?  @map("selected_label") @db.VarChar(10)
+  isCorrect        Boolean? @map("is_correct")
+  timeSpentSeconds Int      @default(0) @map("time_spent_seconds")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  attempt  QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@unique([attemptId, questionId])
+  @@index([questionId])
+  @@map("quiz_answers")
+}
+
+model Favorite {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+  @@index([questionId])
+  @@map("favorites")
+}
+
