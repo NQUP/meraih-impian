@@ -1,4 +1,5 @@
-﻿import type { Metadata } from "next";
+import { BrandLogo } from "@/components/brand-logo";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./globals.css";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 function HeaderFallback() {
-  return <header className="border-b border-slate-100 bg-white"><div className="mx-auto flex h-[72px] max-w-6xl items-center px-5 lg:px-0"><span className="font-bold">meraih impian</span></div></header>;
+  return <header className="border-b border-slate-100 bg-white"><div className="mx-auto flex h-[72px] max-w-6xl items-center px-5 lg:px-0"><BrandLogo /></div></header>;
 }
 
 export const dynamic = "force-dynamic";

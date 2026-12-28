@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/brand-logo";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
@@ -19,10 +20,9 @@ export async function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur">
       <div className="mx-auto flex min-h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 lg:px-6">
         <Link href="/" className="group flex shrink-0 items-center gap-2 font-bold tracking-tight text-slate-800">
-          <span className="grid size-8 place-items-center rounded-lg bg-blue-600 text-[10px] text-white transition duration-300 group-hover:rotate-6 group-hover:scale-110">MI</span>
-          <span>meraih impian</span>
+          <BrandLogo />
         </Link>
-        <nav aria-label="Navigasi utama" className="hidden items-center gap-8 text-sm text-slate-500 md:flex">
+        <nav aria-label="Navigasi utama" className="hidden items-center gap-5 text-sm text-slate-500 md:flex lg:gap-8">
           {primaryLinks.map(({ label, href }) => (
             <Link className="relative transition-colors duration-200 after:absolute after:-bottom-2 after:left-0 after:h-0.5 after:w-0 after:rounded-full after:bg-blue-600 after:transition-all after:duration-300 hover:text-blue-600 hover:after:w-full" href={href} key={href}>
               {label}
@@ -47,10 +47,7 @@ export async function SiteFooter() {
     <footer className="bg-slate-800 py-12 text-slate-300">
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 text-sm md:grid-cols-[1.5fr_repeat(3,1fr)] lg:px-6">
         <div>
-          <div className="flex items-center gap-2 font-bold text-white">
-            <span className="grid size-7 place-items-center rounded-md bg-blue-600 text-[9px]">MI</span>
-            meraih impian
-          </div>
+          <Link href="/" className="inline-flex"><BrandLogo theme="dark" /></Link>
           <p className="mt-4 max-w-xs text-slate-400">Teman belajar untuk setiap langkah menuju impianmu.</p>{setting?.supportEmail&&<a className="mt-3 block text-sm text-slate-300" href={`mailto:${setting.supportEmail}`}>{setting.supportEmail}</a>}
         </div>
         <div>

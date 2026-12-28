@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+import { BrandLockup } from "@/components/brand-logo";
+import Link from "next/link";
 import { loginAction } from "@/app/actions";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -7,6 +8,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <span aria-hidden="true" className="animate-float-soft pointer-events-none absolute -left-12 top-16 size-40 rounded-full bg-blue-200/30 blur-2xl" />
     <span aria-hidden="true" className="animate-float-soft pointer-events-none absolute -right-10 bottom-10 size-48 rounded-full bg-indigo-200/30 blur-3xl [animation-delay:1.5s]" />
     <div className="animate-rise-in relative w-full max-w-md rounded-2xl border border-slate-200/80 bg-white/95 p-6 shadow-lg shadow-slate-200/60 backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-8">
+      <Link href="/" className="mb-5 flex w-fit"><BrandLockup /></Link>
       <p className="text-sm font-semibold text-blue-600">Selamat datang kembali</p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Masuk ke ruang belajarmu.</h1>
       <p className="mt-3 text-sm leading-6 text-slate-500">Lanjutkan latihan dan pantau perkembanganmu.</p>

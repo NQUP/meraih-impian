@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { logoutAction } from "@/app/actions";
@@ -16,7 +17,7 @@ const navigation = [
 ] as const;
 
 function Brand() {
-  return <Link href="/" className="flex items-center gap-2 font-bold tracking-tight text-slate-800"><span className="grid size-8 place-items-center rounded-lg bg-blue-600 text-xs text-white shadow-sm">MI</span><span>meraih impian</span></Link>;
+  return <Link href="/" className="flex items-center gap-2 font-bold tracking-tight text-slate-800"><BrandLogo /></Link>;
 }
 
 function StudentSidebar({ pathname }: { pathname: string }) {

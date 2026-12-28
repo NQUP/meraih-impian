@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 import { useRouter } from "next/navigation";
 type Question={id:string;content:string;imageUrl:string|null;options:{label:string;content:string}[]};
 
@@ -76,7 +77,7 @@ export function QuizPlayer({attemptId,title,expiresAt,serverNow,questions,initia
   }
   return <div className="min-h-screen bg-[#f4f7fc]">
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur"><div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
-      <Link href="/dashboard" className="text-sm font-semibold text-slate-600"><i className="fa-solid fa-arrow-left mr-2" aria-hidden="true"/>Ruang belajar</Link>
+      <Link href="/dashboard" aria-label="Kembali ke ruang belajar" className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-600"><i className="fa-solid fa-arrow-left" aria-hidden="true"/><BrandLogo className="hidden sm:inline-flex" /><span className="sm:hidden">Ruang belajar</span></Link>
       <span className="hidden max-w-md truncate text-sm font-bold text-slate-900 sm:block">{title}</span>
       <div className={`rounded-xl px-4 py-2 text-sm font-bold tabular-nums ${seconds!==null&&seconds<60?"bg-rose-100 text-rose-700":"bg-indigo-50 text-indigo-700"}`}><i className="fa-regular fa-clock mr-2" aria-hidden="true"/>{seconds===null?"Tanpa batas waktu":`${Math.floor(seconds/60).toString().padStart(2,"0")}:${(seconds%60).toString().padStart(2,"0")}`}</div>
     </div></header>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { logoutAction } from "@/app/actions";
@@ -26,8 +27,7 @@ export function AdminNavigation() {
     <aside className="admin-sidebar flex w-full flex-col border-b border-slate-200 bg-white px-4 py-3 lg:min-h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r lg:px-4 lg:py-6">
       <div className="flex items-center justify-between">
         <Link href="/admin" className="group flex items-center gap-2 font-bold tracking-tight text-slate-800">
-          <span className="grid size-8 place-items-center rounded-lg bg-blue-600 text-[10px] text-white transition duration-300 group-hover:rotate-6 group-hover:scale-110">MI</span>
-          <span>meraih impian</span>
+          <BrandLogo />
         </Link>
         <button
           aria-controls="admin-navigation"
