@@ -22,11 +22,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     questions,
     users,
   ] = await Promise.all([
-    prisma.user.count(),
+    prisma.user.count({where:{role:"STUDENT"}}),
     prisma.question.count(),
     prisma.quiz.count(),
     prisma.quizAttempt.count({ where: { status: "COMPLETED" } }),
-    prisma.user.count({ where: { createdAt: { gte: monthStart } } }),
+    prisma.user.count({ where: { role:"STUDENT",createdAt: { gte: monthStart } } }),
     prisma.question.count({ where: { createdAt: { gte: monthStart } } }),
     prisma.quiz.count({ where: { createdAt: { gte: monthStart } } }),
     prisma.quizAttempt.count({ where: { status: "COMPLETED", completedAt: { gte: monthStart } } }),

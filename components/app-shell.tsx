@@ -10,6 +10,8 @@ const navigation = [
   ["Bank Soal", "/bank-soal", "fa-solid fa-book-open"],
   ["Tryout", "/tryout", "fa-solid fa-stopwatch"],
   ["Hasil Latihan", "/hasil", "fa-solid fa-square-poll-vertical"],
+  ["Perkembangan", "/perkembangan", "fa-solid fa-chart-simple"],
+  ["Profil", "/profil", "fa-regular fa-user"],
   ["Favorit", "/favorit", "fa-regular fa-heart"],
 ] as const;
 
@@ -20,7 +22,7 @@ function Brand() {
 function StudentSidebar({ pathname }: { pathname: string }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  return <aside className="flex w-full shrink-0 flex-col border-b border-slate-200 bg-white px-4 py-3 lg:min-h-screen lg:w-64 lg:border-b-0 lg:border-r lg:px-4 lg:py-6">
+  return <aside className="flex w-full shrink-0 flex-col border-b border-slate-200 bg-white px-4 py-3 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r lg:px-4 lg:py-6">
     <div className="flex items-center justify-between">
       <Brand />
       <button
@@ -52,11 +54,11 @@ function StudentSidebar({ pathname }: { pathname: string }) {
   </aside>;
 }
 
-export function AppShell({ header, footer, children }: { header: React.ReactNode; footer: React.ReactNode; children: React.ReactNode }) {
+export function AppShell({ signedIn,header, footer, children }: { signedIn:boolean;header: React.ReactNode; footer: React.ReactNode; children: React.ReactNode }) {
   const pathname = usePathname();
   const isQuiz = pathname.includes("/kerjakan");
   const isAdmin = pathname.startsWith("/admin");
-  const hasSidebar = ["/dashboard", "/bank-soal", "/tryout", "/hasil", "/favorit"].some((route) => pathname.startsWith(route));
+  const hasSidebar = signedIn && ["/dashboard", "/bank-soal", "/tryout", "/hasil", "/favorit","/profil","/perkembangan"].some((route) => pathname.startsWith(route));
   if (isQuiz || isAdmin) return <main className="min-h-screen bg-white">{children}</main>;
   if (hasSidebar) return <div className="min-h-screen bg-slate-50 lg:flex"><StudentSidebar pathname={pathname} /><main className="min-w-0 flex-1">{children}</main></div>;
   return <><div>{header}</div><main>{children}</main><div>{footer}</div></>;

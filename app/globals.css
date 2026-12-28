@@ -331,3 +331,23 @@ body { margin: 0; background: #f8fafc; color: #0f172a; font-family: Arial, Helve
   .admin-analytics-grid { grid-template-columns: 1fr; }
   .admin-analytics-card { border-radius: 1rem; padding: 1rem; }
 }
+
+/* Shared visual system: navy, indigo, mint; spacious cards and readable type. */
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f5f7fc; }
+::selection { background: #c7d2fe; color: #312e81; }
+:focus-visible { outline: 3px solid #6366f1; outline-offset: 3px; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+.mi-home-hero { background: radial-gradient(ellipse at 85% 15%, #3543a2 0, transparent 42%), radial-gradient(ellipse at 70% 100%, #12595e 0, transparent 45%), linear-gradient(135deg,#101d46,#202d6f); }
+.mi-cta-primary,.mi-cta-secondary { display:inline-flex; align-items:center; justify-content:center; gap: .7rem; border-radius: 1rem; padding:.95rem 1.35rem; font-size:.95rem; font-weight:750; transition:transform .18s,background .18s; }
+.mi-cta-primary { color:#102d32; background:#8ee9dc; box-shadow:0 10px 28px #0002; }
+.mi-cta-primary:hover { color:#102d32; background:#b3f5ea; transform:translateY(-2px); }
+.mi-cta-secondary { color:white; border:1px solid #ffffff45; background:#ffffff12; }
+.mi-cta-secondary:hover { color:white; background:#ffffff24; transform:translateY(-2px); }
+.mi-feature-card { display:block; border:1px solid #e2e8f0; border-radius:1.4rem; background:white; padding:1.35rem; box-shadow:0 5px 20px #17255406; transition:transform .18s,border-color .18s,box-shadow .18s; }
+.mi-feature-card:hover { transform:translateY(-4px); border-color:#a5b4fc; box-shadow:0 14px 28px #17255410; }
+.admin-panel, .admin-rail { border-radius:1.4rem; }
+.admin-sidebar { border-right-color:#e7eaf3; }
+.admin-sidebar .admin-nav-link.active { background:#eef2ff; color:#4338ca; }
+.admin-sidebar nav a { min-height:44px; }
+.field input,.field select,.field textarea { border-radius:.8rem; }
+@media (max-width: 640px) { .mi-home-hero h1 { font-size:2.35rem; } .mi-feature-card { padding:1.1rem; } }

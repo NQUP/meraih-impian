@@ -9,8 +9,12 @@ const items = [
   ["Ringkasan", "/admin", "fa-solid fa-gauge-high"],
   ["Manajemen Soal", "/admin/soal", "fa-solid fa-book-open"],
   ["Paket Latihan", "/admin/paket", "fa-solid fa-layer-group"],
-  ["Pengguna", "/admin?tab=users", "fa-solid fa-users"],
-  ["Pengaturan", "/admin/master", "fa-solid fa-sliders"],
+  ["Pengguna", "/admin/pengguna", "fa-solid fa-users"],
+  ["Impor soal","/admin/impor","fa-solid fa-file-import"],
+  ["Laporan","/admin/laporan","fa-solid fa-chart-column"],
+  ["Audit aktivitas","/admin/audit","fa-solid fa-clock-rotate-left"],
+  ["Pengaturan website","/admin/pengaturan","fa-solid fa-gear"],
+  ["Data master", "/admin/master", "fa-solid fa-sliders"],
 ];
 
 export function AdminNavigation() {

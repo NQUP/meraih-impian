@@ -1,15 +1,18 @@
+import { QuestionImageField } from "@/components/question-image-field";
 import Link from "next/link";
 import { deleteResourceAction, updateQuestionAction } from "@/app/actions";
 import { PageIntro } from "@/components/page-intro";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-export default async function QuestionManager({ searchParams }: { searchParams: Promise<{ edit?: string; q?: string }> }) {
+export default async function QuestionManager({ searchParams }: { searchParams: Promise<{ edit?: string; q?: string; page?:string }> }) {
   await requireAdmin();
-  const { edit, q } = await searchParams;
+  const { edit, q, page:p } = await searchParams;
+  const page=Number.isSafeInteger(Number(p)) && Number(p)>0?Math.min(Number(p),10000):1;
+  const link=(n:number)=>`/admin/soal?page=${n}&q=${encodeURIComponent(q??"")}`;
   const where = q ? { OR: [{ code: { contains: q, mode: "insensitive" as const } }, { content: { contains: q, mode: "insensitive" as const } }] } : {};
   const [questions, levels, classes, subjects, topics, selected] = await Promise.all([
-    prisma.question.findMany({ where, include: { subject: true, topic: true }, orderBy: { updatedAt: "desc" }, take: 60 }),
+    prisma.question.findMany({ where, include: { subject: true, topic: true }, orderBy: { updatedAt: "desc" }, skip:(page-1)*60,take:60 }),
     prisma.educationLevel.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.class.findMany({ include: { educationLevel: true }, orderBy: { sortOrder: "asc" } }),
     prisma.subject.findMany({ orderBy: { name: "asc" } }),
@@ -28,6 +31,7 @@ export default async function QuestionManager({ searchParams }: { searchParams: 
         <div className="question-list">{questions.map((question) => <Link className={`question-list-item ${selected?.id === question.id ? "active" : ""}`} href={`/admin/soal?edit=${question.id}`} key={question.id}>
           <strong>{question.code}</strong><span>{question.content.slice(0, 82)}...</span><small>{question.subject.name} · {question.status}</small>
         </Link>)}</div>
+        <nav className="mt-3 flex justify-between text-sm text-indigo-700">{page>1&&<Link href={link(page-1)}>← Kembali</Link>}{questions.length===60&&<Link href={link(page+1)}>Lanjut →</Link>}</nav>
       </aside>
       <section className="admin-panel editor-panel">
         <div className="editor-title"><div><p className="eyebrow">{selected ? "Edit soal" : "Pilih soal"}</p><h2>{selected ? selected.code : "Kelola soal dari daftar"}</h2></div>
@@ -43,10 +47,10 @@ export default async function QuestionManager({ searchParams }: { searchParams: 
           <div className="field"><label>Topik</label><select name="topicId" defaultValue={selected.topicId ?? ""}><option value="">Tidak spesifik</option>{topics.map((item) => <option key={item.id} value={item.id}>{item.subject.name} - {item.name}</option>)}</select></div>
           <div className="field"><label>Kesulitan</label><select name="difficulty" defaultValue={selected.difficulty}><option value="1">Mudah</option><option value="2">Sedang</option><option value="3">Sulit</option></select></div>
           <div className="field"><label>Kunci jawaban</label><select name="correctAnswer" defaultValue={selected.correctAnswer}><option>A</option><option>B</option><option>C</option><option>D</option></select></div>
-          <div className="field field-wide"><label>Pertanyaan</label><textarea name="content" defaultValue={selected.content} required /></div>
+          <QuestionImageField key={selected.id} initial={selected.imageUrl??""} /><div className="field"><label>Semester</label><select name="semester" defaultValue={selected.semester?.toString()??""}><option value="">Semua</option><option value="1">1</option><option value="2">2</option></select></div><div className="field"><label>Kurikulum</label><input name="curriculum" maxLength={80} defaultValue={selected.curriculum??""}/></div><div className="field field-wide"><label>Pertanyaan</label><textarea name="content" defaultValue={selected.content} required /></div>
           {["A", "B", "C", "D"].map((label) => <div className="field" key={label}><label>Opsi {label}</label><input name={`option${label}`} defaultValue={option(label)} required /></div>)}
           <div className="field field-wide"><label>Pembahasan</label><textarea name="explanation" defaultValue={selected.explanation ?? ""} required /></div>
-          <button className="button" type="submit">Simpan perubahan soal</button>
+          <div className="field field-wide rounded-2xl border border-indigo-100 bg-indigo-50 p-4"><h3 className="font-bold text-indigo-800">Preview versi tersimpan</h3><p className="mt-2 whitespace-pre-wrap">{selected.content}</p>{selected.options.map(o=><div key={o.id} className={`mt-2 rounded-xl p-3 ${o.label===selected.correctAnswer?"bg-emerald-100 text-emerald-900":"bg-white"}`}>{o.label}. {o.content}</div>)}<p className="mt-3 text-sm">{selected.explanation}</p></div><button className="button" type="submit">Simpan perubahan soal</button>
         </form> : <div className="empty">Pilih satu soal pada panel kiri untuk mengubah seluruh detail, pilihan jawaban, status, dan pembahasannya.</div>}
       </section>
     </div></div></section>

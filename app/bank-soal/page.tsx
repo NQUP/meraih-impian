@@ -1,21 +1,22 @@
 import Link from "next/link";
 import { Prisma } from "@prisma/client";
-import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { FavoriteButton } from "@/components/favorite-button";
+
 
 const difficultyLabel: Record<number, string> = { 1: "Mudah", 2: "Sedang", 3: "Sulit" };
 const difficultyStyle: Record<number, string> = { 1: "bg-emerald-50 text-emerald-600", 2: "bg-blue-50 text-blue-600", 3: "bg-rose-50 text-rose-600" };
 const difficulties = [[1, "Mudah"], [2, "Sedang"], [3, "Sulit"]] as const;
 
 export default async function QuestionBankPage({ searchParams }: { searchParams: Promise<{ q?: string; level?: string; class?: string; subject?: string; topic?: string; semester?: string; difficulty?: string | string[]; page?: string }> }) {
-  await requireUser();
   const params = await searchParams;
-  const page = Math.max(1, Number(params.page ?? 1));
+  const rawPage=Number(params.page??1);
+  const page=Number.isSafeInteger(rawPage)&&rawPage>0?Math.min(rawPage,10000):1;
   const limit = 8;
   const selectedDifficulty = (Array.isArray(params.difficulty) ? params.difficulty : params.difficulty ? [params.difficulty] : []).map(Number).filter((value) => [1, 2, 3].includes(value));
   const where: Prisma.QuizWhereInput = {
     status: "PUBLISHED",
+    type: "PRACTICE",
+    quizQuestions: {some:{},none:{question:{status:{not:"PUBLISHED"}}}},
     ...(params.subject ? { subjectId: params.subject } : {}),
     ...(params.topic ? { topicId: params.topic } : {}),
     ...(params.level || params.class ? {
@@ -24,9 +25,9 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
         ...(params.class ? { classId: params.class } : {}),
       },
     } : {}),
-    ...(params.semester ? { description: { contains: `Semester ${params.semester}`, mode: "insensitive" } } : {}),
+    ...(["1","2"].includes(params.semester??"") ? {semester:Number(params.semester)} : {}),
     ...(params.q ? { OR: [{ title: { contains: params.q, mode: "insensitive" } }, { description: { contains: params.q, mode: "insensitive" } }, { subject: { name: { contains: params.q, mode: "insensitive" } } }] } : {}),
-    ...(selectedDifficulty.length ? { quizQuestions: { some: { question: { difficulty: { in: selectedDifficulty } } } } } : {}),
+    ...(selectedDifficulty.length ? { quizQuestions: { none:{question:{status:{not:"PUBLISHED"}}}, some: { question: { difficulty: { in: selectedDifficulty } } } } } : {}),
   };
   const [levels, classes, subjects, topics, quizzes, total] = await Promise.all([
     prisma.educationLevel.findMany({ orderBy: { sortOrder: "asc" } }),
@@ -38,7 +39,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
       include: {
         subject: { include: { educationLevel: true, class: true } },
         _count: { select: { quizQuestions: true } },
-        quizQuestions: { take: 1, include: { question: { select: { id: true, difficulty: true } } } },
+        quizQuestions: { take: 1, orderBy:{sortOrder:"asc"}, include: { question: { select: { id: true, difficulty: true } } } },
       },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * limit,
@@ -102,7 +103,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
               <h2 className="mt-5 text-lg font-bold text-slate-800">{quiz.title}</h2>
               <p className="mt-2 min-h-10 text-sm leading-5 text-slate-500">{quiz.description ?? "Latihan terarah untuk menguatkan konsep dan strategi."}</p>
               <p className="mt-5 text-xs text-slate-400">{quiz._count.quizQuestions} soal · {quiz.durationMinutes} menit</p>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><Link href={`/latihan/${quiz.slug}`} className="text-sm font-semibold text-blue-600">Mulai Latihan <span aria-hidden="true">→</span></Link>{quiz.quizQuestions[0] && <FavoriteButton questionId={quiz.quizQuestions[0].question.id} />}</div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><Link href={`/latihan/${quiz.slug}`} className="text-sm font-semibold text-blue-600">Mulai Latihan <span aria-hidden="true">→</span></Link></div>
             </article>;
           }) : <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 md:col-span-2">Belum ada paket latihan yang cocok. Coba atur ulang filter.</div>}
         </div>

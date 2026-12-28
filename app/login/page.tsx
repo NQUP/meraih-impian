@@ -21,7 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <input className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:-translate-y-0.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100" id="password" type="password" name="password" placeholder="Minimal 8 karakter" autoComplete="current-password" required />
         </div>
         <button className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-md active:translate-y-0 active:scale-[.99] focus:outline-none focus:ring-4 focus:ring-blue-200" type="submit">Masuk</button>
-      </form>
+      <Link href="/lupa-password" className="mt-2 block text-sm font-semibold text-blue-700">Lupa kata sandi?</Link></form>
       <p className="mt-6 text-center text-sm text-slate-500">Belum punya akun? <Link className="font-semibold text-blue-600 hover:text-blue-700" href="/registrasi">Daftar sebagai siswa</Link>.</p>
     </div>
   </section>;

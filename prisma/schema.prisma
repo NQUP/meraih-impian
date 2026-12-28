@@ -19,6 +19,11 @@ enum QuestionStatus {
   PUBLISHED
 }
 
+enum QuizType {
+  PRACTICE
+  TRYOUT
+}
+
 enum QuizStatus {
   DRAFT
   PUBLISHED
@@ -105,6 +110,8 @@ model Question {
   id               String         @id @default(uuid()) @db.Uuid
   code             String         @unique @db.VarChar(64)
   content          String
+  curriculum       String?        @db.VarChar(80)
+  semester         Int?
   imageUrl         String?        @map("image_url")
   subjectId        String         @map("subject_id") @db.Uuid
   topicId          String?        @map("topic_id") @db.Uuid
@@ -167,6 +174,10 @@ model User {
   class          Class?          @relation(fields: [classId], references: [id], onDelete: SetNull)
   attempts       QuizAttempt[]
   favorites      Favorite[]
+  sessions       AuthSession[]
+  accountTokens  AccountToken[]
+  emailVerifiedAt DateTime? @map("email_verified_at")
+  dailyGoal      Int @default(20) @map("daily_goal")
 
   @@index([role])
   @@index([educationLevelId])
@@ -181,6 +192,9 @@ model Quiz {
   description     String?
   subjectId       String     @map("subject_id") @db.Uuid
   topicId         String?    @map("topic_id") @db.Uuid
+  type            QuizType   @default(PRACTICE)
+  semester        Int?
+  curriculum      String?    @db.VarChar(80)
   durationMinutes Int        @default(30) @map("duration_minutes")
   passingScore    Int        @default(70) @map("passing_score")
   status          QuizStatus @default(DRAFT)
@@ -224,6 +238,8 @@ model QuizAttempt {
   totalCount   Int           @default(0) @map("total_count")
   status       AttemptStatus @default(IN_PROGRESS)
   startedAt    DateTime      @default(now()) @map("started_at")
+  snapshot     Json?
+  expiresAt    DateTime? @map("expires_at")
   completedAt  DateTime?     @map("completed_at")
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
@@ -269,3 +285,58 @@ model Favorite {
   @@map("favorites")
 }
 
+
+model AuthSession {
+  tokenHash String @id @map("token_hash") @db.VarChar(64)
+  userId String @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+model AccountToken {
+  tokenHash String @id @map("token_hash") @db.VarChar(64)
+  userId String @map("user_id") @db.Uuid
+  purpose String @db.VarChar(20)
+  expiresAt DateTime @map("expires_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, purpose])
+  @@map("account_tokens")
+}
+
+model RateLimit {
+  key String @id @db.VarChar(64)
+  count Int @default(1)
+  expiresAt DateTime @map("expires_at")
+  @@index([expiresAt])
+  @@map("rate_limits")
+}
+
+model AuditLog {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String @map("actor_id") @db.Uuid
+  action String @db.VarChar(80)
+  resourceId String? @map("resource_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model QuestionMedia {
+  id String @id @default(uuid()) @db.Uuid
+  mimeType String @map("mime_type") @db.VarChar(32)
+  data Bytes
+  createdAt DateTime @default(now()) @map("created_at")
+  @@map("question_media")
+}
+
+model SiteSetting {
+  id String @id @default("main")
+  announcement String? @db.VarChar(240)
+  supportEmail String? @map("support_email") @db.VarChar(255)
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@map("site_settings")
+}

@@ -11,6 +11,9 @@ const levelDefinitions = [
 ];
 
 async function main() {
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (!adminPassword || adminPassword.length < 12) throw new Error("SEED_ADMIN_PASSWORD minimal 12 karakter wajib diatur.");
+
   const levels = new Map<string, { id: string }>();
 
   for (const definition of levelDefinitions) {
@@ -34,11 +37,10 @@ async function main() {
     }
   }
 
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD?.trim() || "Admin123!";
   const adminHash = await bcrypt.hash(adminPassword, 12);
-  await prisma.user.upsert({
+  const admin=await prisma.user.upsert({
     where: { email: "admin@meraihimpian.local" },
-    update: { name: "Administrator Meraih Impian", passwordHash: adminHash, role: UserRole.ADMIN },
+    update: process.env.SEED_ROTATE_ADMIN==="true"?{passwordHash:adminHash}: {},
     create: {
       name: "Administrator Meraih Impian",
       email: "admin@meraihimpian.local",
@@ -47,6 +49,8 @@ async function main() {
     },
   });
 
+  if(process.env.SEED_ROTATE_ADMIN==="true")await prisma.authSession.deleteMany({where:{userId:admin.id}});
+  if(process.env.SEED_DEMO_DATA!=="true")return;
   const sd = levels.get("SD")!;
   const sdClass = await prisma.class.findUniqueOrThrow({
     where: { educationLevelId_name: { educationLevelId: sd.id, name: "Kelas 4" } },

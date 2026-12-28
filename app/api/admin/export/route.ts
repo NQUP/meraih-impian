@@ -1,0 +1,18 @@
+import { getSession } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { csvCell,questionHeaders } from "@/lib/csv";
+export async function GET(request:Request){
+ const session=await getSession();
+ if(session?.role!=="ADMIN")return new Response("Forbidden",{status:403});
+ const kind=new URL(request.url).searchParams.get("kind");
+ let rows:unknown[][];
+ if(kind==="template")rows=[[...questionHeaders],["MTK-001","Berapa hasil 2 + 3?","3","4","5","6","C","2 + 3 = 5.",1,1,""]];
+ else if(kind==="questions"){
+  const questions=await prisma.question.findMany({orderBy:{code:"asc"},include:{options:true,subject:true,educationLevel:true,class:true,topic:true}});
+  rows=[[...questionHeaders,"subject","level","class","topic","status"],...questions.map(q=>[q.code,q.content,...["A","B","C","D"].map(l=>q.options.find(o=>o.label===l)?.content),q.correctAnswer,q.explanation,q.difficulty,q.semester,q.curriculum,q.subject.name,q.educationLevel.name,q.class?.name,q.topic?.name,q.status])];
+ }else if(kind==="results"){
+  const attempts=await prisma.quizAttempt.findMany({where:{status:"COMPLETED"},include:{quiz:true,user:{select:{name:true}}},orderBy:{completedAt:"desc"}});
+  rows=[["Nama","Paket","Nilai","Benar","Total","Tanggal"],...attempts.map(a=>[a.user.name,a.quiz.title,a.score,a.correctCount,a.totalCount,a.completedAt?.toISOString()])];
+ }else return new Response("Not found",{status:404});
+ return new Response("\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n"),{headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":`attachment; filename="meraih-impian-${kind}.csv"`,"Cache-Control":"no-store"}});
+}

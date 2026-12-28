@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 
 export default async function TryoutPage() {
   const quizzes = await prisma.quiz.findMany({
-    where: { status: "PUBLISHED" },
+    where: { status: "PUBLISHED",type:"TRYOUT",quizQuestions:{some:{},none:{question:{status:{not:"PUBLISHED"}}}} },
     include: {
       subject: { include: { educationLevel: true, class: true } },
       _count: { select: { quizQuestions: true } },

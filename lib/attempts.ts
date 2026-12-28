@@ -1,0 +1,41 @@
+import "server-only";
+import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
+import { snapshotSchema, scoreAnswers, isExpired } from "@/lib/quiz";
+
+export async function saveAttemptAnswer(userId: string, attemptId: string, questionId: string, selectedLabel: string | null) {
+  return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM quiz_attempts WHERE id = ${attemptId}::uuid AND user_id = ${userId}::uuid FOR UPDATE`;
+    const attempt = await tx.quizAttempt.findFirst({ where:{id:attemptId,userId} });
+    if (!attempt) return 404;
+    if (attempt.status !== "IN_PROGRESS" || isExpired(attempt.expiresAt)) return 410;
+    const snapshot = snapshotSchema.parse(attempt.snapshot);
+    const question = snapshot.questions.find(q=>q.id===questionId);
+    if (!question || (selectedLabel !== null && !question.options.some(o=>o.label===selectedLabel))) return 400;
+    await tx.quizAnswer.upsert({ where:{attemptId_questionId:{attemptId,questionId}}, create:{attemptId,questionId,selectedLabel}, update:{selectedLabel} });
+    return 200;
+  });
+}
+
+export async function finishAttempt(userId: string, attemptId: string, incoming: {questionId:string; selectedLabel:string}[]) {
+  return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM quiz_attempts WHERE id = ${attemptId}::uuid AND user_id = ${userId}::uuid FOR UPDATE`;
+    const attempt = await tx.quizAttempt.findFirst({where:{id:attemptId,userId},include:{answers:true}});
+    if (!attempt) return 404;
+    if (attempt.status === "COMPLETED") return 200;
+    const snapshot = snapshotSchema.parse(attempt.snapshot);
+    const selected = new Map(attempt.answers.flatMap(a=>a.selectedLabel ? [[a.questionId,a.selectedLabel] as const] : []));
+    // After time expires, only answers already accepted by the server count.
+    if (!isExpired(attempt.expiresAt)) {
+      for (const a of incoming) {
+        const question = snapshot.questions.find(q=>q.id===a.questionId);
+        if (question?.options.some(o=>o.label===a.selectedLabel)) selected.set(a.questionId,a.selectedLabel);
+      }
+    }
+    const result = scoreAnswers(snapshot,selected);
+    await tx.quizAnswer.deleteMany({where:{attemptId}});
+    await tx.quizAnswer.createMany({data:result.rows.map(row=>({...row,attemptId}))});
+    await tx.quizAttempt.update({where:{id:attemptId},data:{score:result.score,correctCount:result.correctCount,totalCount:result.totalCount,status:"COMPLETED",completedAt:new Date()}});
+    return 200;
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
+}

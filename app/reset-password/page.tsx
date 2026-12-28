@@ -1,0 +1,6 @@
+import { resetPassword } from "@/app/account-actions";
+import Link from "next/link";
+export default async function Reset({searchParams}:{searchParams:Promise<{token?:string}>}){
+ const {token}=await searchParams;
+ return <section className="mx-auto my-20 max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl"><h1 className="text-2xl font-bold">Atur kata sandi baru</h1>{token&&/^[A-Za-z0-9_-]{43}$/.test(token)?<form action={resetPassword} className="mt-6 space-y-4"><input type="hidden" name="token" value={token}/><label className="field">Kata sandi baru<input name="password" type="password" minLength={8} maxLength={72} autoComplete="new-password" required/></label><button className="button w-full">Simpan kata sandi</button></form>:<Link className="mt-4 block text-blue-700" href="/lupa-password">Minta tautan pemulihan baru</Link>}</section>
+}
