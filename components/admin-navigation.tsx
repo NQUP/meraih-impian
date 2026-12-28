@@ -10,7 +10,6 @@ const items = [
   ["Manajemen Soal", "/admin/soal", "fa-solid fa-book-open"],
   ["Paket Latihan", "/admin/paket", "fa-solid fa-layer-group"],
   ["Pengguna", "/admin?tab=users", "fa-solid fa-users"],
-  ["Laporan", "/admin?tab=reports", "fa-solid fa-chart-line"],
   ["Pengaturan", "/admin/master", "fa-solid fa-sliders"],
 ];
 
@@ -68,7 +67,7 @@ export function AdminNavigation() {
       <div className={`${isMobileMenuOpen ? "block" : "hidden"} mt-3 lg:mt-auto lg:block`}>
         <div className="hidden rounded-xl bg-slate-50 p-4 lg:block">
           <p className="flex items-center gap-2 text-xs font-semibold text-emerald-700"><span className="size-2 rounded-full bg-emerald-500" />Sistem normal</p>
-          <p className="mt-3 text-[11px] leading-4 text-slate-400">Terakhir disinkronkan<br />2 Des 2026, 09.30 WIB</p>
+          <p className="mt-3 text-[11px] leading-4 text-slate-400">Data diperbarui otomatis<br />setiap selesai perubahan</p>
         </div>
         <form action={logoutAction}>
           <button className="w-full rounded-lg px-3 py-2 text-left text-sm text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 lg:mt-5">

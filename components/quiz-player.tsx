@@ -52,10 +52,20 @@ export function QuizPlayer({ attemptId, durationMinutes, startedAt, questions, i
   async function submit() {
     if (submitting) return;
     setSubmitting(true);
-    const response = await fetch(`/api/attempts/${attemptId}/submit`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers: Object.entries(answers).map(([questionId, selectedLabel]) => ({ questionId, selectedLabel })) }) });
-    if (!response.ok) { setSubmitting(false); alert("Jawaban belum dapat dikirim. Silakan coba lagi."); return; }
-    window.localStorage.removeItem(storageKey);
-    router.push(`/hasil/${attemptId}`);
+    try {
+      const response = await fetch(`/api/attempts/${attemptId}/submit`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers: Object.entries(answers).map(([questionId, selectedLabel]) => ({ questionId, selectedLabel })) }) });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null) as { error?: string } | null;
+        alert(payload?.error ?? "Jawaban belum dapat dikirim. Silakan coba lagi.");
+        return;
+      }
+      window.localStorage.removeItem(storageKey);
+      router.push(`/hasil/${attemptId}`);
+    } catch {
+      alert("Koneksi gagal. Jawaban tersimpan di perangkat dan dapat dikirim kembali.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (!question) return <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-slate-500">Soal belum tersedia.</div>;

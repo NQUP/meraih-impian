@@ -34,7 +34,8 @@ async function main() {
     }
   }
 
-  const adminHash = await bcrypt.hash("Admin123!", 12);
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD?.trim() || "Admin123!";
+  const adminHash = await bcrypt.hash(adminPassword, 12);
   await prisma.user.upsert({
     where: { email: "admin@meraihimpian.local" },
     update: { name: "Administrator Meraih Impian", passwordHash: adminHash, role: UserRole.ADMIN },
@@ -73,8 +74,8 @@ async function main() {
 
   const questions = [
     {
-      code: "DEMO-MTK-SD4-001",
-      content: "[DATA DEMONSTRASI] Hasil dari 125 + 37 adalah ...",
+      code: "MTK-SD4-001",
+      content: "Hasil dari 125 + 37 adalah ...",
       correctAnswer: "B",
       explanation: "125 + 37 = 162.",
       options: [
@@ -85,8 +86,8 @@ async function main() {
       ],
     },
     {
-      code: "DEMO-MTK-SD4-002",
-      content: "[DATA DEMONSTRASI] Hasil dari 300 - 128 adalah ...",
+      code: "MTK-SD4-002",
+      content: "Hasil dari 300 - 128 adalah ...",
       correctAnswer: "C",
       explanation: "300 - 128 = 172.",
       options: [
@@ -97,8 +98,8 @@ async function main() {
       ],
     },
     {
-      code: "DEMO-MTK-SD4-003",
-      content: "[DATA DEMONSTRASI] Nilai tempat angka 5 pada bilangan 2.543 adalah ...",
+      code: "MTK-SD4-003",
+      content: "Nilai tempat angka 5 pada bilangan 2.543 adalah ...",
       correctAnswer: "A",
       explanation: "Angka 5 berada pada posisi ratusan, sehingga nilainya 500.",
       options: [
@@ -111,7 +112,7 @@ async function main() {
   ];
 
   const questionIds: string[] = [];
-  for (const [index, item] of questions.entries()) {
+  for (const item of questions) {
     const question = await prisma.question.upsert({
       where: { code: item.code },
       update: {
@@ -156,7 +157,7 @@ async function main() {
     where: { slug: "latihan-operasi-hitung-kelas-4" },
     update: {
       title: "Latihan Operasi Hitung Kelas 4",
-      description: "Paket demonstrasi berisi tiga soal operasi hitung dasar.",
+      description: "Paket latihan berisi tiga soal operasi hitung dasar.",
       subjectId: subject.id,
       topicId: topic.id,
       durationMinutes: 15,
@@ -166,7 +167,7 @@ async function main() {
     create: {
       title: "Latihan Operasi Hitung Kelas 4",
       slug: "latihan-operasi-hitung-kelas-4",
-      description: "Paket demonstrasi berisi tiga soal operasi hitung dasar.",
+      description: "Paket latihan berisi tiga soal operasi hitung dasar.",
       subjectId: subject.id,
       topicId: topic.id,
       durationMinutes: 15,

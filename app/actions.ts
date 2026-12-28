@@ -68,6 +68,9 @@ export async function createLevelAction(formData: FormData) {
   await requireAdmin();
   const name = String(formData.get("name") ?? "").trim();
   if (!name || name.length > 50) redirect(messagePath("/admin", "Nama jenjang tidak valid."));
+  if (await prisma.educationLevel.findUnique({ where: { name }, select: { id: true } })) {
+    redirect(messagePath("/admin", "Nama jenjang sudah digunakan."));
+  }
   await prisma.educationLevel.upsert({
     where: { name },
     update: {},
@@ -82,6 +85,9 @@ export async function createClassAction(formData: FormData) {
   const educationLevelId = String(formData.get("educationLevelId") ?? "");
   const name = String(formData.get("name") ?? "").trim();
   if (!educationLevelId || !name) redirect(messagePath("/admin", "Data kelas belum lengkap."));
+  if (await prisma.class.findUnique({ where: { educationLevelId_name: { educationLevelId, name } }, select: { id: true } })) {
+    redirect(messagePath("/admin", "Nama kelas sudah ada pada jenjang tersebut."));
+  }
   await prisma.class.upsert({
     where: { educationLevelId_name: { educationLevelId, name } },
     update: {},
@@ -97,6 +103,10 @@ export async function createSubjectAction(formData: FormData) {
   const classId = String(formData.get("classId") ?? "") || null;
   const name = String(formData.get("name") ?? "").trim();
   if (!educationLevelId || !name) redirect(messagePath("/admin", "Data mata pelajaran belum lengkap."));
+  if (classId) {
+    const selectedClass = await prisma.class.findUnique({ where: { id: classId }, select: { educationLevelId: true } });
+    if (!selectedClass || selectedClass.educationLevelId !== educationLevelId) redirect(messagePath("/admin", "Kelas tidak sesuai dengan jenjang."));
+  }
   const existingSubject = await prisma.subject.findFirst({ where: { educationLevelId, classId, name } });
   if (!existingSubject) {
     await prisma.subject.create({ data: { educationLevelId, classId, name, description: String(formData.get("description") ?? "").trim() || null } });
@@ -110,6 +120,9 @@ export async function createTopicAction(formData: FormData) {
   const subjectId = String(formData.get("subjectId") ?? "");
   const name = String(formData.get("name") ?? "").trim();
   if (!subjectId || !name) redirect(messagePath("/admin", "Data topik belum lengkap."));
+  if (await prisma.topic.findUnique({ where: { subjectId_name: { subjectId, name } }, select: { id: true } })) {
+    redirect(messagePath("/admin", "Nama topik sudah ada pada mata pelajaran tersebut."));
+  }
   await prisma.topic.upsert({
     where: { subjectId_name: { subjectId, name } },
     update: {},
@@ -126,6 +139,18 @@ export async function createQuestionAction(formData: FormData) {
   const input = parsed.data;
   const exists = await prisma.question.findUnique({ where: { code: input.code } });
   if (exists) redirect(messagePath("/admin", "Kode soal sudah digunakan."));
+  const subject = await prisma.subject.findUnique({ where: { id: input.subjectId }, select: { educationLevelId: true, classId: true } });
+  if (!subject) redirect(messagePath("/admin", "Mata pelajaran tidak ditemukan."));
+  if (subject.educationLevelId !== input.educationLevelId) redirect(messagePath("/admin", "Mata pelajaran tidak sesuai dengan jenjang."));
+  if (input.classId) {
+    const selectedClass = await prisma.class.findUnique({ where: { id: input.classId }, select: { educationLevelId: true } });
+    if (!selectedClass || selectedClass.educationLevelId !== input.educationLevelId) redirect(messagePath("/admin", "Kelas tidak sesuai dengan jenjang."));
+  }
+  if (input.classId && subject.classId && subject.classId !== input.classId) redirect(messagePath("/admin", "Mata pelajaran tidak sesuai dengan kelas."));
+  if (input.topicId) {
+    const topic = await prisma.topic.findUnique({ where: { id: input.topicId }, select: { subjectId: true } });
+    if (!topic || topic.subjectId !== input.subjectId) redirect(messagePath("/admin", "Topik tidak sesuai dengan mata pelajaran."));
+  }
   await prisma.question.create({
     data: {
       code: input.code,
@@ -174,6 +199,8 @@ export async function updateLevelAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const name = String(formData.get("name") ?? "").trim();
   if (!z.string().uuid().safeParse(id).success || !name) adminRedirect("Data jenjang tidak valid.");
+  const duplicate = await prisma.educationLevel.findFirst({ where: { name, id: { not: id } }, select: { id: true } });
+  if (duplicate) adminRedirect("Nama jenjang sudah digunakan.");
   await prisma.educationLevel.update({ where: { id }, data: { name, description: String(formData.get("description") ?? "").trim() || null, sortOrder: Number(formData.get("sortOrder") ?? 0) } });
   revalidatePath("/"); revalidatePath("/admin"); adminRedirect("Jenjang berhasil diperbarui.");
 }
@@ -184,6 +211,11 @@ export async function updateClassAction(formData: FormData) {
   const educationLevelId = String(formData.get("educationLevelId") ?? "");
   const name = String(formData.get("name") ?? "").trim();
   if (!z.string().uuid().safeParse(id).success || !z.string().uuid().safeParse(educationLevelId).success || !name) adminRedirect("Data kelas tidak valid.");
+  const duplicate = await prisma.class.findFirst({ where: { educationLevelId, name, id: { not: id } }, select: { id: true } });
+  if (duplicate) adminRedirect("Nama kelas sudah ada pada jenjang tersebut.");
+  if (await prisma.subject.findFirst({ where: { classId: id, educationLevelId: { not: educationLevelId } }, select: { id: true } })) {
+    adminRedirect("Kelas tidak dapat dipindahkan karena masih digunakan oleh mata pelajaran.");
+  }
   await prisma.class.update({ where: { id }, data: { educationLevelId, name, sortOrder: Number(formData.get("sortOrder") ?? 0) } });
   revalidatePath("/kelas"); revalidatePath("/admin"); adminRedirect("Kelas berhasil diperbarui.");
 }
@@ -195,6 +227,12 @@ export async function updateSubjectAction(formData: FormData) {
   const classId = String(formData.get("classId") ?? "") || null;
   const name = String(formData.get("name") ?? "").trim();
   if (!z.string().uuid().safeParse(id).success || !z.string().uuid().safeParse(educationLevelId).success || !name) adminRedirect("Data mata pelajaran tidak valid.");
+  if (classId) {
+    const selectedClass = await prisma.class.findUnique({ where: { id: classId }, select: { educationLevelId: true } });
+    if (!selectedClass || selectedClass.educationLevelId !== educationLevelId) adminRedirect("Kelas tidak sesuai dengan jenjang.");
+  }
+  const duplicate = await prisma.subject.findFirst({ where: { educationLevelId, classId, name, id: { not: id } }, select: { id: true } });
+  if (duplicate) adminRedirect("Nama mata pelajaran sudah ada pada jenjang dan kelas tersebut.");
   await prisma.subject.update({ where: { id }, data: { educationLevelId, classId, name, description: String(formData.get("description") ?? "").trim() || null } });
   revalidatePath("/mata-pelajaran"); revalidatePath("/admin"); adminRedirect("Mata pelajaran berhasil diperbarui.");
 }
@@ -205,6 +243,8 @@ export async function updateTopicAction(formData: FormData) {
   const subjectId = String(formData.get("subjectId") ?? "");
   const name = String(formData.get("name") ?? "").trim();
   if (!z.string().uuid().safeParse(id).success || !z.string().uuid().safeParse(subjectId).success || !name) adminRedirect("Data topik tidak valid.");
+  const duplicate = await prisma.topic.findFirst({ where: { subjectId, name, id: { not: id } }, select: { id: true } });
+  if (duplicate) adminRedirect("Nama topik sudah ada pada mata pelajaran tersebut.");
   await prisma.topic.update({ where: { id }, data: { subjectId, name, description: String(formData.get("description") ?? "").trim() || null } });
   revalidatePath("/topik"); revalidatePath("/admin"); adminRedirect("Topik berhasil diperbarui.");
 }
@@ -216,6 +256,20 @@ export async function updateQuestionAction(formData: FormData) {
   const parsed = questionSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) adminRedirect(parsed.error.issues[0]?.message ?? "Soal tidak valid.");
   const input = parsed.data;
+  const duplicateCode = await prisma.question.findUnique({ where: { code: input.code }, select: { id: true } });
+  if (duplicateCode && duplicateCode.id !== questionId) adminRedirect("Kode soal sudah digunakan.");
+  const subject = await prisma.subject.findUnique({ where: { id: input.subjectId }, select: { educationLevelId: true, classId: true } });
+  if (!subject) adminRedirect("Mata pelajaran tidak ditemukan.");
+  if (subject.educationLevelId !== input.educationLevelId) adminRedirect("Mata pelajaran tidak sesuai dengan jenjang.");
+  if (input.classId) {
+    const selectedClass = await prisma.class.findUnique({ where: { id: input.classId }, select: { educationLevelId: true } });
+    if (!selectedClass || selectedClass.educationLevelId !== input.educationLevelId) adminRedirect("Kelas tidak sesuai dengan jenjang.");
+  }
+  if (input.classId && subject.classId && subject.classId !== input.classId) adminRedirect("Mata pelajaran tidak sesuai dengan kelas.");
+  if (input.topicId) {
+    const topic = await prisma.topic.findUnique({ where: { id: input.topicId }, select: { subjectId: true } });
+    if (!topic || topic.subjectId !== input.subjectId) adminRedirect("Topik tidak sesuai dengan mata pelajaran.");
+  }
   await prisma.$transaction([
     prisma.question.update({ where: { id: questionId }, data: { code: input.code, content: input.content, subjectId: input.subjectId, topicId: input.topicId || null, educationLevelId: input.educationLevelId, classId: input.classId || null, correctAnswer: input.correctAnswer, explanation: input.explanation, difficulty: input.difficulty, status: input.status as QuestionStatus } }),
     prisma.questionOption.deleteMany({ where: { questionId } }),
@@ -263,6 +317,14 @@ export async function saveQuizAction(formData: FormData) {
   const parsed = quizSchema.safeParse({ ...raw, questionIds });
   if (!parsed.success) adminRedirect(parsed.error.issues[0]?.message ?? "Paket latihan tidak valid.");
   const input = parsed.data;
+  const subject = await prisma.subject.findUnique({ where: { id: input.subjectId }, select: { id: true } });
+  if (!subject) adminRedirect("Mata pelajaran tidak ditemukan.");
+  if (input.topicId) {
+    const topic = await prisma.topic.findUnique({ where: { id: input.topicId }, select: { subjectId: true } });
+    if (!topic || topic.subjectId !== input.subjectId) adminRedirect("Topik tidak sesuai dengan mata pelajaran.");
+  }
+  const duplicateSlug = await prisma.quiz.findUnique({ where: { slug: input.slug }, select: { id: true } });
+  if (duplicateSlug && duplicateSlug.id !== input.id) adminRedirect("Slug paket sudah digunakan.");
   const questions = await prisma.question.findMany({ where: { id: { in: input.questionIds }, status: "PUBLISHED" }, select: { id: true } });
   if (questions.length !== input.questionIds.length) adminRedirect("Semua soal paket harus berstatus Published.");
   const data = { title: input.title, slug: input.slug, description: input.description || null, subjectId: input.subjectId, topicId: input.topicId || null, durationMinutes: input.durationMinutes, passingScore: input.passingScore, status: input.status as "DRAFT" | "PUBLISHED", createdById: admin.id };

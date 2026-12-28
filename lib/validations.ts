@@ -20,7 +20,7 @@ export const questionSchema = z.object({
   topicId: z.string().uuid().optional().or(z.literal("")),
   educationLevelId: z.string().uuid(),
   classId: z.string().uuid().optional().or(z.literal("")),
-  correctAnswer: z.enum(["A", "B", "C", "D", "E"]),
+  correctAnswer: z.enum(["A", "B", "C", "D"]),
   explanation: z.string().trim().min(3),
   difficulty: z.coerce.number().int().min(1).max(3),
   status: z.enum(["DRAFT", "REVIEW", "PUBLISHED"]),

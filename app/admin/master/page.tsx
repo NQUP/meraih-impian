@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 function DeleteButton({ resource, id }: { resource: "level" | "class" | "subject" | "topic"; id: string }) {
   return <>
     <input type="hidden" name="resource" value={resource} />
+    <input type="hidden" name="id" value={id} />
     <button aria-label={`Hapus ${resource}`} className="button button-danger button-small" data-item-id={id} formAction={deleteResourceAction} type="submit">Hapus</button>
   </>;
 }
