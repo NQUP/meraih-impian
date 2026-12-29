@@ -48,3 +48,8 @@ Gunakan `pg_dump -Fc -d meraih_impian -f meraih_impian.backup` dengan kredensial
 - Buka menu **Impor Soal** di dashboard guru (`/guru/impor`). Unduh template XLSX atau CSV, pilih jenjang, kelas, mata pelajaran, serta topik opsional. Hapus atau ganti baris contoh. Maksimal 200 soal / 500 KB per file.
 - Periksa preview opsi dan kunci; saat dikonfirmasi, server memvalidasi ulang dan menyimpan seluruh file secara atomik sebagai REVIEW, dengan guru yang login sebagai penulis. Duplikasi menolak seluruh file. Guru tidak mendapat akses ekspor data admin.
 - Riwayat menampilkan tanggal dan jumlah setiap impor sukses dari audit log milik guru yang login. Periksa status review masing-masing soal pada menu Manajemen Soal.
+
+## Navigasi dashboard
+- Admin, guru, dan siswa memakai sidebar dan headbar yang sama sesuai perannya. Kelompok menu dapat dibuka/tutup; halaman aktif membuka kelompok terkait. Pada HP, gunakan tombol menu untuk melihat sidebar.
+- Klik avatar di headbar untuk profil, bantuan, beranda website, dan keluar. Halaman profil tetap berada dalam dashboard. Pengaturan kelas dan target soal hanya ditampilkan untuk siswa.
+- Dashboard admin menampilkan ringkasan dan tindak lanjut. Daftar konten lama tetap tersedia melalui `/admin?tab=packages`, `/admin?tab=questions`, dan `/admin?tab=users`. Mode mengerjakan latihan tetap bebas dari sidebar.

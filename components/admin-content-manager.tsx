@@ -24,7 +24,7 @@ export function AdminContentManager({ packages, questions, users, initialTab = "
   initialTab?: string;
   notice?: { message?: string; error?: string };
 }) {
-  const [tab, setTab] = useState(initialTab === "users" ? "users" : initialTab === "questions" ? "questions" : "packages");
+  const tab = initialTab === "users" ? "users" : initialTab === "questions" ? "questions" : "packages";
   const [search, setSearch] = useState("");
   const [level, setLevel] = useState("all");
   const [status, setStatus] = useState("all");
@@ -38,16 +38,16 @@ export function AdminContentManager({ packages, questions, users, initialTab = "
   const createHref = tab === "questions" ? "/admin/soal/baru" : tab === "users" ? "/admin/pengguna/baru" : "/admin/paket";
   const createLabel = tab === "questions" ? "Tambah Soal" : tab === "users" ? "Tambah Pengguna" : "Tambah Paket";
 
-  return <section className="mt-12">
+  return <section>
     {notice?.message && <p className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{notice.message}</p>}
     {notice?.error && <p className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">{notice.error}</p>}
     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-      <div><h2 className="text-xl font-bold text-slate-800">Manajemen konten</h2><p className="mt-1 text-sm text-slate-500">Kelola paket latihan, bank soal, dan pengguna dari satu tempat.</p></div>
+      <p className="text-sm text-slate-500">Daftar konten dan pengguna terbaru.</p>
       <Link href={createHref} className="btn btn-primary">+ {createLabel}</Link>
     </div>
     <div className="mt-7 rounded-lg border border-slate-200 bg-white">
       <div className="flex flex-col gap-4 border-b border-slate-100 p-4">
-        <div className="nav nav-tabs flex-nowrap overflow-x-auto">{tabs.map(([value, label]) => <button type="button" key={value} onClick={() => { setTab(value); setSearch(""); setStatus("all"); }} className={`nav-link ${tab === value ? "active" : ""}`}>{label}</button>)}</div>
+        <div className="nav nav-tabs flex-nowrap overflow-x-auto">{tabs.map(([value, label]) => <Link href={"/admin?tab="+value} key={value} aria-current={tab===value?"page":undefined} className={`nav-link ${tab === value ? "active" : ""}`}>{label}</Link>)}</div>
         <div className="grid gap-3 md:grid-cols-[1fr_160px_140px]">
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tab === "packages" ? "Cari nama paket atau mata pelajaran..." : tab === "questions" ? "Cari kode atau teks soal..." : "Cari nama atau email pengguna..."} className="form-control" />
           <select value={level} onChange={(event) => setLevel(event.target.value)} className="form-select"><option value="all">Semua jenjang</option>{levels.map((item) => <option value={item} key={item}>{item}</option>)}</select>

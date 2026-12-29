@@ -21,5 +21,5 @@ function HeaderFallback() {
 export const dynamic = "force-dynamic";
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const session=await getSession();
-  return <html lang="id"><body><AppShell signedIn={Boolean(session)} role={session?.role} header={<Suspense fallback={<HeaderFallback />}><SiteHeader /></Suspense>} footer={<SiteFooter />}>{children}</AppShell></body></html>;
+  return <html lang="id"><body><AppShell user={session?{name:session.name,email:session.email,role:session.role}:null} header={<Suspense fallback={<HeaderFallback />}><SiteHeader /></Suspense>} footer={<SiteFooter />}>{children}</AppShell></body></html>;
 }

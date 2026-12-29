@@ -2,6 +2,7 @@
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser,tokenHash,createSession } from "@/lib/auth";
 import { emailConfigured,issueAccountEmail } from "@/lib/account-email";
@@ -56,6 +57,13 @@ export async function verifyEmail(form:FormData){
 }
 export async function updateProfile(form:FormData){
   const user=await requireUser();
+  if(user.role!=="STUDENT"){
+    const name=z.string().trim().min(3).max(120).safeParse(form.get("name"));
+    if(!name.success)redirect("/profil?error=Data+tidak+valid");
+    await prisma.user.update({where:{id:user.id},data:{name:name.data}});
+    revalidatePath("/","layout");
+    redirect("/profil?message=Profil+tersimpan");
+  }
   const schema=z.object({name:z.string().trim().min(3).max(120),dailyGoal:z.coerce.number().int().min(5).max(200),classId:z.string().uuid().or(z.literal("")),educationLevelId:z.string().uuid().or(z.literal(""))});
   const parsed=schema.safeParse(Object.fromEntries(form));
   if(!parsed.success)redirect("/profil?error=Data+tidak+valid");
@@ -65,6 +73,7 @@ export async function updateProfile(form:FormData){
   const level=selected?.educationLevelId||data.educationLevelId||null;
   if(level&&!await prisma.educationLevel.findUnique({where:{id:level}}))redirect("/profil?error=Jenjang+tidak+valid");
   await prisma.user.update({where:{id:user.id},data:{name:data.name,dailyGoal:data.dailyGoal,classId:data.classId||null,educationLevelId:level}});
+  revalidatePath("/","layout");
   redirect("/profil?message=Profil+tersimpan");
 }
 export async function changePassword(form:FormData){

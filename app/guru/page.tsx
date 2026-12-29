@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { MathText } from "@/components/math-text";
+import { DashboardEmpty, DashboardHeading, DashboardPanel, MetricGrid } from "@/components/dashboard-ui";
 
 const statusLabels = {
   DRAFT: { label: "Draf", style: "bg-slate-100 text-slate-600" },
@@ -40,56 +41,27 @@ export default async function TeacherDashboard({searchParams}:{searchParams:Prom
     by:["userId"],where:{userId:{in:students.map(a=>a.student.id)},status:"COMPLETED",OR:[{ranked:false},{quiz:{endsAt:null}},{quiz:{endsAt:{lte:new Date()}}}]},
     _count:{_all:true},_avg:{score:true},
   }):[];
-  const stats=[
-    {label:"Total soal",value:questionCount,detail:`${publishedCount} soal terbit`,icon:"fa-book-open",color:"bg-teal-50 text-teal-800",href:"/guru/soal"},
-    {label:"Menunggu review",value:reviewCount,detail:"Diajukan ke admin",icon:"fa-clock",color:"bg-amber-50 text-amber-700",href:"/guru/soal"},
-    {label:"Paket latihan",value:packageCount,detail:"Paket yang kamu susun",icon:"fa-layer-group",color:"bg-violet-50 text-violet-700",href:"/guru/paket"},
-    {label:"Siswa bimbingan",value:studentCount,detail:"Ditugaskan oleh admin",icon:"fa-users",color:"bg-emerald-50 text-emerald-700",href:"/guru/siswa"},
-  ];
-
-  return <div className="mx-auto max-w-7xl px-5 py-8 sm:px-7 lg:px-9">
-    <header className="mb-7 flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <p className="mb-2 text-sm font-semibold text-teal-800">Ruang guru / Dashboard</p>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">Selamat datang, {teacher.name.split(" ")[0]}!</h1>
-        <p className="mt-2 text-sm text-slate-500">Kelola soal, paket latihan, dan perkembangan siswa bimbingan.</p>
-      </div>
-      <div className="flex flex-wrap gap-2"><Link href="/guru/impor" className="btn btn-outline-primary"><i className="fa-solid fa-file-import mr-2" aria-hidden="true"/>Impor Excel</Link><Link href="/guru/soal" className="btn btn-primary"><i className="fa-solid fa-plus" aria-hidden="true"/> Buat soal</Link></div>
-    </header>
-
-    <section aria-label="Ringkasan aktivitas guru" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {stats.map(s=><Link className="mi-workspace-card group p-5 transition hover:border-teal-300" href={s.href} key={s.label}>
-        <div className="flex items-center justify-between gap-3"><span className={`grid size-11 place-items-center rounded-xl ${s.color}`}><i aria-hidden="true" className={`fa-solid ${s.icon}`}/></span><i aria-hidden="true" className="fa-solid fa-chevron-right text-xs text-slate-400 group-hover:text-teal-700"/></div>
-        <p className="mt-4 text-sm font-semibold text-slate-600">{s.label}</p>
-        <strong className="mt-2 block text-3xl font-bold text-slate-900">{s.value.toLocaleString("id-ID")}</strong>
-        <p className="mt-2 text-xs text-slate-500">{s.detail}</p>
-      </Link>)}
-    </section>
-
-    <section className="mi-workspace-banner mt-6 overflow-hidden px-6 py-5 sm:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-5">
-        <div className="max-w-xl"><h2 className="text-xl font-bold">Alur publikasi soal</h2><p className="mt-2 text-sm leading-relaxed text-teal-50">Soal baru ditinjau admin sebelum diterbitkan. Soal yang telah terbit dapat dimasukkan ke paket latihan.</p></div>
-        <div className="flex flex-wrap gap-3"><Link href="/guru/soal" className="btn btn-warning">Kelola soal</Link><Link href="/guru/paket" className="btn btn-outline-light">Susun paket</Link></div>
-      </div>
-    </section>
-
-    <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <section className="mi-workspace-card min-w-0 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold text-slate-900">Soal terbaru</h2><Link href="/guru/soal" className="btn btn-outline-primary btn-sm">Lihat semua</Link></div>
-        {recentQuestions.length?<div className="mt-3 divide-y divide-slate-100">{recentQuestions.map(q=><article key={q.id} className="py-4">
-          <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-slate-500">{q.code} · {q.subject.name}</span><span className={`badge ${statusLabels[q.status].style}`}>{statusLabels[q.status].label}</span></div>
-          <p className="mt-2 line-clamp-2 break-words text-sm text-slate-700"><MathText text={q.content}/></p>
-          {q.status!=="PUBLISHED"&&<Link className="mt-2 inline-block text-xs font-semibold text-teal-800" href={`/guru/soal?edit=${q.id}`}>Edit soal →</Link>}
-        </article>)}</div>:<div className="mt-5 flex flex-col items-center rounded-xl bg-[#f2f7f5] px-5 py-10 text-center"><span className="mb-3 grid size-12 place-items-center rounded-lg bg-teal-50 text-teal-700"><i aria-hidden="true" className="fa-solid fa-book-open"/></span><p className="font-semibold text-slate-800">Belum ada soal</p><p className="mb-4 mt-1 text-sm text-slate-500">Mulai dengan menambahkan soal pertamamu.</p><Link href="/guru/soal" className="btn btn-outline-primary btn-sm">Buat soal pertama</Link></div>}
-      </section>
-
-      <section className="mi-workspace-card min-w-0 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold text-slate-900">Siswa bimbingan</h2><Link href="/guru/siswa" className="btn btn-outline-primary btn-sm">Lihat semua</Link></div>
-        {students.length?<div className="mt-3 divide-y divide-slate-100">{students.map(({student:s})=>{
+  return <div className="dashboard-page">
+    <DashboardHeading title={`Selamat datang, ${teacher.name.split(" ")[0]}!`} description="Pantau soal yang diajukan dan siswa bimbingan." actions={<>
+      <Link href="/guru/impor" className="btn btn-outline-primary btn-sm"><i className="fa-solid fa-file-import mr-2" aria-hidden="true"/>Impor Excel</Link>
+      <Link href="/guru/soal" className="btn btn-primary btn-sm"><i className="fa-solid fa-plus mr-2" aria-hidden="true"/>Buat soal</Link>
+    </>}/>
+    <MetricGrid label="Ringkasan aktivitas guru" items={[
+      {label:"Total soal",value:questionCount,detail:`${publishedCount} soal terbit`,icon:"fa-book-open",href:"/guru/soal"},
+      {label:"Menunggu review",value:reviewCount,detail:"Diajukan ke admin",icon:"fa-clock",href:"/guru/soal"},
+      {label:"Paket latihan",value:packageCount,detail:"Paket yang kamu susun",icon:"fa-layer-group",href:"/guru/paket"},
+      {label:"Siswa bimbingan",value:studentCount,detail:"Ditugaskan oleh admin",icon:"fa-users",href:"/guru/siswa"},
+    ]}/>
+    <div className="dashboard-split mt-5">
+      <DashboardPanel title="Soal terbaru" description="Status pengajuan dan penerbitan" action={<Link href="/guru/soal" className="btn btn-outline-primary btn-sm">Lihat semua</Link>}>
+        {recentQuestions.length?<div className="dashboard-list">{recentQuestions.map(q=><article className="dashboard-list-row items-start" key={q.id}><div className="min-w-0"><p className="text-xs text-slate-500">{q.code} · {q.subject.name}</p><p className="mt-1 line-clamp-2 break-words text-sm"><MathText text={q.content}/></p>{q.status!=="PUBLISHED"&&<Link className="mt-2 inline-block text-xs font-semibold text-teal-800" href={`/guru/soal?edit=${q.id}`}>Edit soal</Link>}</div><span className={`badge ${statusLabels[q.status].style}`}>{statusLabels[q.status].label}</span></article>)}</div>:<DashboardEmpty title="Belum ada soal" description="Tambahkan soal atau unggah dari Excel." action={<Link className="btn btn-primary btn-sm" href="/guru/soal">Buat soal pertama</Link>}/>}
+      </DashboardPanel>
+      <DashboardPanel title="Siswa bimbingan" description="Perkembangan siswa yang ditugaskan" action={<Link href="/guru/siswa" className="btn btn-outline-primary btn-sm">Lihat semua</Link>}>
+        {students.length?<div className="dashboard-list">{students.map(({student:s})=>{
           const result=results.find(r=>r.userId===s.id);
-          return <article key={s.id} className="flex items-center justify-between gap-3 py-4"><div className="min-w-0"><p className="truncate font-semibold text-slate-800">{s.name}</p><p className="mt-1 text-xs text-slate-500">{s.class?.name??"Belum ada kelas"} · {result?._count._all??0} latihan</p></div><div className="shrink-0 text-right"><strong className="text-lg text-teal-800">{result?._avg.score!=null?Math.round(result._avg.score):"—"}</strong><p className="text-[10px] text-slate-500">Rata-rata</p></div></article>
-        })}</div>:<div className="mt-5 flex flex-col items-center rounded-xl bg-[#f2f7f5] px-5 py-10 text-center"><span className="mb-3 grid size-12 place-items-center rounded-lg bg-emerald-50 text-emerald-600"><i aria-hidden="true" className="fa-solid fa-users"/></span><p className="font-semibold text-slate-800">Belum ada siswa</p><p className="mt-1 text-sm text-slate-500">Admin akan menugaskan siswa bimbingan kepadamu.</p></div>}
-      </section>
+          return <article key={s.id} className="dashboard-list-row"><div className="min-w-0"><p className="truncate font-semibold">{s.name}</p><p className="mt-1 text-xs text-slate-500">{s.class?.name??"Belum ada kelas"} · {result?._count._all??0} latihan</p></div><div className="shrink-0 text-right"><strong className="text-lg text-teal-800">{result?._avg.score!=null?Math.round(result._avg.score):"—"}</strong><p className="text-xs text-slate-500">Rata-rata</p></div></article>
+        })}</div>:<DashboardEmpty title="Belum ada siswa" description="Siswa akan muncul setelah ditugaskan oleh admin."/>}
+      </DashboardPanel>
     </div>
   </div>;
 }

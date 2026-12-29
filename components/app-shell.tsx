@@ -2,79 +2,118 @@
 
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions";
+import { activeWorkspaceLink, isGroup, workspace, workspaceRoute, type NavGroup, type NavLink, type WorkspaceRole } from "@/lib/workspace-navigation";
 
-const studentNavigation = [
-  ["Dashboard", "/dashboard", "fa-solid fa-chart-line"],
-  ["Bank Soal", "/bank-soal", "fa-solid fa-book-open"],
-  ["Materi", "/materi", "fa-solid fa-book"],
-  ["Tryout", "/tryout", "fa-solid fa-stopwatch"],
-  ["Hasil Latihan", "/hasil", "fa-solid fa-square-poll-vertical"],
-  ["Perkembangan", "/perkembangan", "fa-solid fa-chart-simple"],
-  ["Profil", "/profil", "fa-regular fa-user"],
-  ["Favorit", "/favorit", "fa-regular fa-heart"],
-] as const;
+type WorkspaceUser = { name:string; email:string; role:WorkspaceRole };
+const icon = (name:string) => <i className={`fa-solid ${name} workspace-nav-icon`} aria-hidden="true"/>;
 
-const teacherNavigation = [
-  ["Dashboard", "/guru", "fa-solid fa-chart-line"],
-  ["Manajemen Soal", "/guru/soal", "fa-solid fa-book-open"],
-  ["Impor Soal", "/guru/impor", "fa-solid fa-file-import"],
-  ["Materi", "/guru/materi", "fa-solid fa-book"],
-  ["Paket Latihan", "/guru/paket", "fa-solid fa-layer-group"],
-  ["Siswa Bimbingan", "/guru/siswa", "fa-solid fa-users"],
-  ["Profil", "/profil", "fa-regular fa-user"],
-] as const;
-
-function Brand() {
-  return <Link href="/" className="flex items-center gap-2 font-bold tracking-tight text-slate-800"><BrandLogo /></Link>;
+function SidebarLink({item,activeHref,onNavigate,nested=false}:{item:NavLink;activeHref?:string;onNavigate:()=>void;nested?:boolean}){
+  const active = activeHref===item.href;
+  return <Link href={item.href} aria-current={active?"page":undefined} onClick={onNavigate}
+    className={`nav-link workspace-nav-item ${active?"active":""} ${nested?"workspace-nav-child":""}`}>
+    {!nested&&icon(item.icon)}<span>{item.label}</span>
+  </Link>;
 }
 
-function WorkspaceSidebar({ pathname, teacher }: { pathname: string; teacher:boolean }) {
-  const navigation = teacher ? teacherNavigation : studentNavigation;
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  return <aside className="workspace-sidebar flex w-full shrink-0 flex-col border-b border-slate-200 bg-white px-4 py-3 lg:sticky lg:top-0 lg:h-screen lg:w-[244px] lg:border-b-0 lg:border-r lg:px-4 lg:py-6">
-    <div className="flex items-center justify-between">
-      <Brand />
-      <button
-        aria-controls="workspace-navigation"
-        aria-expanded={isMobileMenuOpen}
-        aria-label={isMobileMenuOpen ? "Tutup menu" : "Buka menu"}
-        className="btn btn-outline-secondary btn-sm size-10 lg:hidden"
-        onClick={() => setIsMobileMenuOpen((isOpen) => !isOpen)}
-        type="button"
-      >
-        <i aria-hidden="true" className={`text-lg ${isMobileMenuOpen ? "fa-solid fa-xmark" : "fa-solid fa-bars"}`} />
-      </button>
+function SidebarGroup({group,activeHref,onNavigate}:{group:NavGroup;activeHref?:string;onNavigate:()=>void}){
+  const active = group.children.some(item=>item.href===activeHref);
+  const [open,setOpen]=useState(active);
+  const id=useId();
+  return <div>
+    <button type="button" className={`nav-link workspace-nav-item workspace-nav-group ${active?"current-group":""}`} aria-controls={id} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>
+      {icon(group.icon)}<span>{group.label}</span><i className={`fa-solid fa-chevron-${open?"down":"right"} workspace-nav-chevron`} aria-hidden="true"/>
+    </button>
+    <div id={id} hidden={!open} className="workspace-subnav">
+      {group.children.map(item=><SidebarLink key={item.href} item={item} activeHref={activeHref} onNavigate={onNavigate} nested/>)}
     </div>
-    <p className="mt-8 hidden px-3 text-xs font-semibold text-slate-500 lg:block">{teacher?"Ruang guru":"Ruang belajar"}</p>
-    <nav
-      className={`${isMobileMenuOpen ? "flex" : "hidden"} mt-3 flex-col gap-1 lg:mt-3 lg:flex`}
-      id="workspace-navigation"
-      aria-label={teacher?"Navigasi guru":"Navigasi siswa"}
-    >
-      {navigation.map(([label, href, icon]) => {
-        const isActive = href === "/guru" || href === "/dashboard" || href === "/profil" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
-        return <Link key={label} href={href} aria-current={isActive?"page":undefined} onClick={() => setIsMobileMenuOpen(false)} className={`workspace-nav-link flex shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium transition ${isActive ? "active" : "text-slate-600"}`}><i aria-hidden="true" className={`w-4 shrink-0 text-center ${icon}`} />{label}</Link>;
-      })}
-    </nav>
-    <div className={`${isMobileMenuOpen ? "flex" : "hidden"} mt-2 justify-end lg:mt-auto lg:flex lg:flex-col`}>
-      <Link href="/tentang#bantuan" className="mb-3 hidden px-3 py-2 text-sm text-slate-600 lg:block"><i className="fa-regular fa-circle-question mr-2" aria-hidden="true"/>Pusat bantuan</Link>
-      <form action={logoutAction}><button className="btn btn-outline-secondary btn-sm text-left lg:mt-2 lg:w-full"><i aria-hidden="true" className="fa-solid fa-arrow-right-from-bracket mr-2 w-4 text-center" />Keluar</button></form>
-    </div>
-  </aside>;
+  </div>;
 }
 
-export function AppShell({ signedIn,role,header, footer, children }: { signedIn:boolean;role?:"STUDENT"|"TEACHER"|"ADMIN";header: React.ReactNode; footer: React.ReactNode; children: React.ReactNode }) {
-  const pathname = usePathname();
-  const isQuiz = pathname.includes("/kerjakan");
-  const isAdmin = pathname.startsWith("/admin");
-  const isTeacher = role === "TEACHER";
-  const hasTeacherSidebar = signedIn && isTeacher && (pathname === "/guru" || pathname.startsWith("/guru/") || pathname === "/profil");
-  const hasSidebar = signedIn && role === "STUDENT" && ["/dashboard", "/bank-soal", "/materi", "/tryout", "/hasil", "/favorit","/profil","/perkembangan"].some((route) => pathname.startsWith(route));
-  if (isQuiz || isAdmin) return <main className="min-h-screen bg-white">{children}</main>;
-  if (hasSidebar || hasTeacherSidebar) return <div className="mi-workspace min-h-screen lg:flex"><WorkspaceSidebar pathname={pathname} teacher={isTeacher} /><main className="workspace-main min-w-0 flex-1">{children}</main></div>;
+function AccountMenu({user,onNavigate}:{user:WorkspaceUser;onNavigate:()=>void}){
+  const [open,setOpen]=useState(false);
+  const root=useRef<HTMLDivElement>(null);
+  const trigger=useRef<HTMLButtonElement>(null);
+  const id=useId();
+  useEffect(()=>{
+    if(!open)return;
+    function outside(event:PointerEvent){if(!root.current?.contains(event.target as Node))setOpen(false);}
+    function escape(event:KeyboardEvent){if(event.key==="Escape"){setOpen(false);trigger.current?.focus();}}
+    document.addEventListener("pointerdown",outside);
+    document.addEventListener("keydown",escape);
+    return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);};
+  },[open]);
+  const initials=user.name.trim().split(/\s+/).slice(0,2).map(s=>s[0]?.toUpperCase()??"").join("")||"U";
+  function close(){setOpen(false);onNavigate();}
+  return <div ref={root} className="dropdown workspace-account">
+    <button ref={trigger} type="button" className="btn btn-light workspace-account-toggle" aria-label="Menu akun" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)}>
+      <span className="workspace-avatar" aria-hidden="true">{initials}</span>
+      <span className="workspace-account-name"><strong>{user.name}</strong><small>{workspace[user.role].title}</small></span>
+      <i className="fa-solid fa-chevron-down text-xs text-slate-500" aria-hidden="true"/>
+    </button>
+    <div id={id} className={`dropdown-menu dropdown-menu-end workspace-account-dropdown ${open?"show":""}`}>
+      <div className="px-3 py-2"><p className="font-semibold whitespace-normal break-words text-sm">{user.name}</p><p className="mt-1 break-all text-xs text-slate-500">{user.email}</p></div>
+      <hr className="dropdown-divider"/>
+      <Link className="dropdown-item" href="/profil" onClick={close}><i className="fa-regular fa-user" aria-hidden="true"/> Profil saya</Link>
+      <Link className="dropdown-item" href="/" onClick={close}><i className="fa-solid fa-globe" aria-hidden="true"/> Lihat website</Link>
+      <Link className="dropdown-item" href="/tentang#bantuan" onClick={close}><i className="fa-regular fa-circle-question" aria-hidden="true"/> Pusat bantuan</Link>
+      <hr className="dropdown-divider"/>
+      <form action={logoutAction}><button type="submit" className="dropdown-item text-danger"><i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"/> Keluar</button></form>
+    </div>
+  </div>;
+}
+
+function WorkspaceLayout({user,pathname,tab,children}:{user:WorkspaceUser;pathname:string;tab:string|null;children:React.ReactNode}){
+  const config=workspace[user.role];
+  const active=activeWorkspaceLink(user.role,pathname,tab);
+  const currentGroup=config.navigation.find(entry=>isGroup(entry)&&entry.children.some(item=>item.href===active?.href));
+  const pageLabel=pathname==="/profil"?"Profil":active?.label??"Ruang kerja";
+  const navId=useId();
+  const routeKey=pathname+"?"+(tab??"");
+  const [mobileRoute,setMobileRoute]=useState<string|null>(null);
+  const mobileOpen=mobileRoute===routeKey;
+  useEffect(()=>{
+    if(!mobileOpen)return;
+    function escape(event:KeyboardEvent){if(event.key==="Escape")setMobileRoute(null);}
+    document.addEventListener("keydown",escape);
+    return()=>document.removeEventListener("keydown",escape);
+  },[mobileOpen]);
+  function closeMobile(){setMobileRoute(null);}
+  return <div className="mi-workspace workspace-layout">
+    <header className="workspace-headbar">
+      <div className="flex min-w-0 items-center gap-2">
+        <button type="button" className="btn btn-outline-secondary btn-sm workspace-menu-toggle" aria-expanded={mobileOpen} aria-controls={navId} aria-label={mobileOpen?"Tutup menu":"Buka menu"} onClick={()=>setMobileRoute(mobileOpen?null:routeKey)}>
+          <i className={`fa-solid ${mobileOpen?"fa-xmark":"fa-bars"}`} aria-hidden="true"/>
+        </button>
+        <Link href={config.home} className="workspace-mobile-brand" onClick={closeMobile}><BrandLogo/></Link>
+        <div className="workspace-breadcrumb" aria-label="Halaman aktif">
+          <span>{currentGroup?.label??config.title}</span>
+          <i className="fa-solid fa-chevron-right" aria-hidden="true"/>
+          <strong>{pageLabel}</strong>
+        </div>
+      </div>
+      <AccountMenu key={routeKey} user={user} onNavigate={closeMobile}/>
+    </header>
+    {mobileOpen&&<button type="button" aria-label="Tutup navigasi" className="workspace-mobile-backdrop" onClick={closeMobile}/>}
+    <aside id={navId} className={`workspace-sidebar workspace-sidebar-modern ${mobileOpen?"is-open":""}`}>
+      <Link href={config.home} className="workspace-desktop-brand"><BrandLogo/></Link>
+      <div className="workspace-role-label">{user.role==="ADMIN"?"Administrasi":user.role==="TEACHER"?"Ruang guru":"Ruang belajar"}</div>
+      <nav className="nav flex-column workspace-nav" aria-label={`Navigasi ${config.title.toLowerCase()}`}>
+        {config.navigation.map(entry=>isGroup(entry)?
+          <SidebarGroup key={entry.label+":"+(entry.children.some(item=>item.href===active?.href)?active?.href:"")} group={entry} activeHref={active?.href} onNavigate={closeMobile}/>:
+          <SidebarLink key={entry.href} item={entry} activeHref={active?.href} onNavigate={closeMobile}/>)}
+      </nav>
+    </aside>
+    <main className={`workspace-main ${user.role==="ADMIN"?"admin-main":""}`}>{children}</main>
+  </div>;
+}
+
+export function AppShell({user,header,footer,children}:{user:WorkspaceUser|null;header:React.ReactNode;footer:React.ReactNode;children:React.ReactNode}){
+  const pathname=usePathname();
+  const search=useSearchParams();
+  if(pathname.includes("/kerjakan") || (pathname.startsWith("/admin")&&user?.role!=="ADMIN")) return <main className="min-h-screen bg-white">{children}</main>;
+  if(user&&workspaceRoute(user.role,pathname))return <WorkspaceLayout key={user.role} user={user} pathname={pathname} tab={search.get("tab")} >{children}</WorkspaceLayout>;
   return <><div>{header}</div><main>{children}</main><div>{footer}</div></>;
 }
