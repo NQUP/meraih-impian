@@ -2,11 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 
-const levelStyle: Record<string, { icon: string; style: string; description: string }> = {
-  SD: { icon: "fa-shapes", style: "bg-emerald-100 text-emerald-800", description: "Sekolah Dasar" },
-  SMP: { icon: "fa-flask", style: "bg-sky-100 text-sky-800", description: "Sekolah Menengah Pertama" },
-  SMA: { icon: "fa-atom", style: "bg-violet-100 text-violet-800", description: "Sekolah Menengah Atas" },
-  SMK: { icon: "fa-laptop-code", style: "bg-amber-100 text-amber-800", description: "Sekolah Menengah Kejuruan" },
+const levelStyle: Record<string, { image?: string; description: string }> = {
+  SD: { image: "/brand/levels/sd.webp", description: "Sekolah Dasar" },
+  SMP: { image: "/brand/levels/smp.webp", description: "Sekolah Menengah Pertama" },
+  SMA: { image: "/brand/levels/sma.webp", description: "Sekolah Menengah Atas" },
+  SMK: { image: "/brand/levels/smk.webp", description: "Sekolah Menengah Kejuruan" },
 };
 
 function subjectIcon(name: string) {
@@ -71,10 +71,16 @@ export default async function HomePage() {
       </div>
       {levels.length ? <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {levels.map((level) => {
-          const style=levelStyle[level.name] ?? { icon: "fa-book", style: "bg-teal-100 text-teal-800", description: level.description || "Jenjang pendidikan" };
+          const style=levelStyle[level.name] ?? { description: level.description || "Jenjang pendidikan" };
           return <Link href={`/kelas?level=${level.id}`} key={level.id} className="mi-level-card group">
             <div className="flex items-center justify-between">
-              <span className={`grid size-14 place-items-center rounded-2xl text-2xl ${style.style}`}><i className={`fa-solid ${style.icon}`} aria-hidden="true"/></span>
+              {style.image ? (
+                <span className="flex size-[104px] shrink-0 items-center justify-center overflow-hidden rounded-2xl">
+                  <Image src={style.image} alt="" width={168} height={168} className="size-[168px] max-w-none shrink-0 object-contain"/>
+                </span>
+              ) : (
+                <span className="grid size-[104px] shrink-0 place-items-center rounded-2xl bg-teal-100 text-3xl text-teal-800"><i className="fa-solid fa-book" aria-hidden="true"/></span>
+              )}
               <i className="fa-solid fa-chevron-right text-xs text-slate-400 group-hover:text-teal-800" aria-hidden="true"/>
             </div>
             <h3 className="mt-4 text-2xl font-bold text-slate-900">{level.name}</h3>
