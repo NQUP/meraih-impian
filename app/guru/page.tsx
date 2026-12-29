@@ -54,7 +54,7 @@ export default async function TeacherDashboard({searchParams}:{searchParams:Prom
         <h1 className="text-3xl font-bold tracking-tight text-slate-900">Selamat datang, {teacher.name.split(" ")[0]}!</h1>
         <p className="mt-2 text-sm text-slate-500">Kelola soal, paket latihan, dan perkembangan siswa bimbingan.</p>
       </div>
-      <Link href="/guru/soal" className="btn btn-primary"><i className="fa-solid fa-plus" aria-hidden="true"/> Buat soal</Link>
+      <div className="flex flex-wrap gap-2"><Link href="/guru/impor" className="btn btn-outline-primary"><i className="fa-solid fa-file-import mr-2" aria-hidden="true"/>Impor Excel</Link><Link href="/guru/soal" className="btn btn-primary"><i className="fa-solid fa-plus" aria-hidden="true"/> Buat soal</Link></div>
     </header>
 
     <section aria-label="Ringkasan aktivitas guru" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

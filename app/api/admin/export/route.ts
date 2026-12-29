@@ -2,13 +2,14 @@ import writeExcelFile from "write-excel-file/node";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { csvCell,questionHeaders } from "@/lib/csv";
+import { questionTemplateResponse } from "@/lib/question-template";
 export async function GET(request:Request){
  const session=await getSession();
  if(session?.role!=="ADMIN")return new Response("Forbidden",{status:403});
  const params=new URL(request.url).searchParams;const kind=params.get("kind");
  let rows:unknown[][];
- if(kind==="template")rows=[[...questionHeaders],["MTK-001","Berapa hasil 2 + 3?","3","4","5","6","C","2 + 3 = 5.",1,1,""]];
- else if(kind==="questions"){
+ if(kind==="template")return questionTemplateResponse(params.get("format"));
+ if(kind==="questions"){
   const questions=await prisma.question.findMany({orderBy:{code:"asc"},include:{options:true,subject:true,educationLevel:true,class:true,topic:true}});
   rows=[[...questionHeaders,"subject","level","class","topic","status"],...questions.map(q=>[q.code,q.content,...["A","B","C","D"].map(l=>q.options.find(o=>o.label===l)?.content),q.correctAnswer,q.explanation,q.difficulty,q.semester,q.curriculum,q.subject.name,q.educationLevel.name,q.class?.name,q.topic?.name,q.status])];
  }else if(kind==="results"){

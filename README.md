@@ -20,7 +20,7 @@ GitHub Actions menguji migrasi pada PostgreSQL bersih serta menjalankan pemeriks
 - Konfigurasikan APP_URL HTTPS untuk sitemap/metadata dan tautan akun. Verifikasi email dan pemulihan password memerlukan RESEND_API_KEY dan MAIL_FROM dengan domain yang sudah diverifikasi. Tanpa konfigurasi tersebut fitur pengiriman email tidak aktif.
 - Gambar soal disimpan di database, maksimal 500 KB per gambar; hanya PNG/JPEG/WebP, tidak menerima SVG. Untuk volume besar, pindahkan media ke object storage dan terapkan kebijakan retensi media.
 - Rate limit login berdasarkan email menggunakan tabel database. Tambahkan rate limit IP di reverse proxy/CDN produksi untuk mengatasi percobaan terhadap banyak akun. Jadwalkan pembersihan rate_limits, auth_sessions, account_tokens yang kedaluwarsa.
-- Admin dapat mengimpor CSV per mata pelajaran maksimal 200 soal; semua hasil impor berstatus REVIEW. Template dapat diunduh lewat halaman Impor. Export laporan hanya dapat diakses admin.
+- Admin dan guru dapat mengimpor XLSX/CSV per mata pelajaran maksimal 200 soal; semua hasil impor berstatus REVIEW. Template dapat diunduh lewat halaman Impor. Export laporan dan bank soal seluruh pengguna hanya dapat diakses admin.
 - Kebijakan privasi dan syarat penggunaan adalah draf awal yang perlu ditinjau, termasuk kontak, persetujuan orang tua/wali, retensi dan mekanisme penghapusan data sebelum peluncuran.
 - Semua paket latihan, materi, dan tryout gratis. Pembayaran serta pembatasan voucher/premium tidak diaktifkan.
 
@@ -43,3 +43,8 @@ Gunakan `pg_dump -Fc -d meraih_impian -f meraih_impian.backup` dengan kredensial
 - Admin membuka **Review soal**, memeriksa setiap soal termasuk opsi dan pembahasan, mencentang yang valid, lalu menerbitkan. Catatan revisi mengembalikan soal ke DRAFT agar guru dapat memperbaiki. Buat paket draf dari maksimal 50 soal terbit per topik melalui halaman Review soal; periksa paket dan terbitkan manual.
 - Siswa melaporkan kesalahan dari halaman hasil miliknya setelah pembahasan tersedia. Admin memeriksa laporan pada **Laporan soal** dan mencatat penyelesaian. Perbaikan konten tidak mengubah snapshot/nilai sesi terdahulu.
 - Konten starter 120 soal matematika pada `seed:bank` tetap tersedia terpisah; tidak ada kewajiban menambah dataset tersebut jika sudah ada.
+
+## Impor soal guru
+- Buka menu **Impor Soal** di dashboard guru (`/guru/impor`). Unduh template XLSX atau CSV, pilih jenjang, kelas, mata pelajaran, serta topik opsional. Hapus atau ganti baris contoh. Maksimal 200 soal / 500 KB per file.
+- Periksa preview opsi dan kunci; saat dikonfirmasi, server memvalidasi ulang dan menyimpan seluruh file secara atomik sebagai REVIEW, dengan guru yang login sebagai penulis. Duplikasi menolak seluruh file. Guru tidak mendapat akses ekspor data admin.
+- Riwayat menampilkan tanggal dan jumlah setiap impor sukses dari audit log milik guru yang login. Periksa status review masing-masing soal pada menu Manajemen Soal.

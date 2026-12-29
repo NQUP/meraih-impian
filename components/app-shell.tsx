@@ -20,6 +20,7 @@ const studentNavigation = [
 const teacherNavigation = [
   ["Dashboard", "/guru", "fa-solid fa-chart-line"],
   ["Manajemen Soal", "/guru/soal", "fa-solid fa-book-open"],
+  ["Impor Soal", "/guru/impor", "fa-solid fa-file-import"],
   ["Materi", "/guru/materi", "fa-solid fa-book"],
   ["Paket Latihan", "/guru/paket", "fa-solid fa-layer-group"],
   ["Siswa Bimbingan", "/guru/siswa", "fa-solid fa-users"],

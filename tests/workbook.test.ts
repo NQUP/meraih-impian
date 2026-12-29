@@ -14,3 +14,15 @@ test("Invalid ZIP and unsupported extension rejected",async()=>{
  await assert.rejects(readRows(new File(["invalid"],"test.xlsx")));
  await assert.rejects(readRows(new File(["test"],"test.xls")));
 });
+
+test("Downloadable question templates round-trip in both formats",async()=>{
+ const {questionTemplateResponse}=await import("../lib/question-template");
+ for(const format of ["xlsx","csv"]){
+  const response=await questionTemplateResponse(format);
+  assert.match(response.headers.get("content-disposition")??"",new RegExp(`\\.${format}"$`));
+  const rows=await readRows(new File([await response.arrayBuffer()],`template.${format}`));
+  assert.deepEqual(rows[0],[...questionHeaders]);
+  assert.equal(rows[1][0],"CONTOH-001");
+  assert.equal(rows[1][6],"C");
+ }
+});

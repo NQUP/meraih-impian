@@ -24,3 +24,29 @@ export async function prepareQuestionImport(form:FormData){
  if(new Set(codes).size!==codes.length||await prisma.question.count({where:{code:{in:codes}}}))throw new Error("Kode soal duplikat. Tidak ada soal yang diimpor.");
  return {prepared,subject,topicId:ids.topicId};
 }
+
+// Shared by the admin and teacher actions, after their respective role checks.
+// The author and initial status are always determined on the server.
+export async function saveQuestionImport(actorId:string,form:FormData){
+ const {prepared,subject,topicId}=await prepareQuestionImport(form);
+ await prisma.$transaction(async tx=>{
+  for(const q of prepared)await tx.question.create({data:{
+   code:q.code,content:q.content,subjectId:subject.id,topicId:topicId||null,
+   educationLevelId:subject.educationLevelId,classId:subject.classId,
+   status:"REVIEW",difficulty:q.difficulty,correctAnswer:q.correctAnswer,
+   explanation:q.explanation,semester:q.semester?Number(q.semester):null,
+   curriculum:q.curriculum||null,createdById:actorId,
+   options:{create:(["A","B","C","D"] as const).map((label,i)=>({label,content:q[`option${label}`],sortOrder:i+1,isCorrect:q.correctAnswer===label}))}
+  }});
+  await tx.auditLog.create({data:{actorId,action:"QUESTION_IMPORT",resourceId:String(prepared.length)}});
+ },{timeout:30000});
+ return prepared.length;
+}
+
+export function questionImportError(error:unknown,fallback="Impor gagal. Tidak ada data tersimpan."){
+ // Input/parser errors are useful to the user, while Prisma/transaction errors
+ // must not reveal database details (including concurrent duplicate inserts).
+ if(error && typeof error==="object" && "code" in error && error.code==="P2002")return "Kode soal duplikat. Tidak ada soal yang diimpor.";
+ if(error instanceof Error && !error.message.includes("prisma.") && !error.name.startsWith("Prisma"))return error.message.slice(0,240);
+ return fallback;
+}
