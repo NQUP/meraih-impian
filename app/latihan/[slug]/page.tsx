@@ -1,16 +1,30 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageIntro } from "@/components/page-intro";
 import { startQuizAction } from "@/app/actions";
 import { prisma } from "@/lib/prisma";
-
+import { getSession } from "@/lib/auth";
+import { tryoutWindowError } from "@/lib/tryout";
+import { QuizFavoriteButton } from "@/components/quiz-favorite-button";
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{
- const {slug}=await params;const quiz=await prisma.quiz.findFirst({where:{slug,status:"PUBLISHED"},select:{title:true,description:true}});return quiz?{title:quiz.title,description:quiz.description??"Latihan soal Meraih Impian.",alternates:{canonical:`/latihan/${slug}`}}:{title:"Paket tidak ditemukan",robots:{index:false}};
+ const {slug}=await params;const quiz=await prisma.quiz.findFirst({where:{slug,status:"PUBLISHED"},select:{title:true,description:true}});
+ return quiz?{title:quiz.title,description:quiz.description??"Latihan soal Meraih Impian.",alternates:{canonical:`/latihan/${slug}`}}:{title:"Paket tidak ditemukan",robots:{index:false}};
 }
-export default async function QuizDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const quiz = await prisma.quiz.findFirst({ where: { slug, status: "PUBLISHED",quizQuestions:{some:{},none:{question:{status:{not:"PUBLISHED"}}}} }, include: { subject: true, topic: true, _count: { select: { quizQuestions: true } } } });
-  if (!quiz) notFound();
-  return <><PageIntro eyebrow="Detail latihan" title={quiz.title} description={quiz.description ?? "Latihan siap dikerjakan."} crumbs={[{ label: "Bank Soal", href: "/bank-soal" }, { label: quiz.title }]} /><section className="content-section"><div className="shell quiz-layout"><aside className="quiz-info"><span className="tag tag-green">{quiz.subject.name}</span><h1>Siap menguji pemahamanmu?</h1><p>Jawaban dinilai di server setelah dikirim. Kamu dapat melihat kunci dan pembahasan ketika latihan selesai.</p><div className="quiz-facts"><span>{quiz._count.quizQuestions} soal</span><span>{quiz.type==="TRYOUT"?`${quiz.durationMinutes} menit`:"Tanpa batas waktu"}</span><span>Target {quiz.passingScore}</span></div><form action={startQuizAction}><input type="hidden" name="quizId" value={quiz.id} /><button className="button" type="submit">Mulai latihan</button></form></aside><article className="card"><p className="eyebrow">Petunjuk</p><h3>Kerjakan dengan tenang</h3><p>Gunakan navigasi nomor untuk berpindah soal. Pada tryout, waktu berjalan sejak sesi dimulai. Latihan biasa tidak memiliki batas waktu. Pastikan seluruh jawaban terisi sebelum mengirim.</p>{quiz.topic && <p className="meta" style={{ marginTop: "1rem" }}>Topik: {quiz.topic.name}</p>}</article></div></section></>;
+const wib=(date:Date)=>date.toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+" WIB";
+export default async function QuizDetailPage({params}:{params:Promise<{slug:string}>}){
+ const {slug}=await params;
+ const [quiz,session]=await Promise.all([prisma.quiz.findFirst({where:{slug,status:"PUBLISHED",quizQuestions:{some:{},none:{question:{status:{not:"PUBLISHED"}}}}},include:{subject:true,topic:true,_count:{select:{quizQuestions:true}}}}),getSession()]);
+ if(!quiz)notFound();
+ const [active,access,used,favorite]=session?await Promise.all([
+  prisma.quizAttempt.findFirst({where:{quizId:quiz.id,userId:session.id,status:"IN_PROGRESS"},select:{id:true}}),
+  prisma.quizAccess.findUnique({where:{userId_quizId:{userId:session.id,quizId:quiz.id}}}),
+  prisma.quizAttempt.count({where:{quizId:quiz.id,userId:session.id,ranked:true}}),
+  prisma.quizFavorite.findUnique({where:{userId_quizId:{userId:session.id,quizId:quiz.id}}})
+ ]):[null,null,0,null];
+ const schedule=quiz.type==="TRYOUT"?tryoutWindowError(quiz,new Date()):null;
+ const error=(quiz.type==="TRYOUT"&&session&&session.role!=="STUDENT"?"Tryout hanya dapat diikuti oleh siswa.":null)??schedule??(quiz.maxAttempts&&used>=quiz.maxAttempts?"Batas percobaan sudah tercapai.":null);
+ return <><PageIntro eyebrow={quiz.type==="TRYOUT"?"Detail tryout":"Detail latihan"} title={quiz.title} description={quiz.description??"Latihan siap dikerjakan."} crumbs={[{label:"Bank Soal",href:"/bank-soal"},{label:quiz.title}]}/><section className="content-section"><div className="shell quiz-layout"><aside className="quiz-info"><span className="tag tag-green">{quiz.subject.name}</span>{quiz.premium&&<span className="tag">Premium</span>}<h2 className="text-xl font-bold mt-3">Siap menguji pemahamanmu?</h2><div className="quiz-facts"><span>{quiz._count.quizQuestions} soal</span><span>{quiz.type==="TRYOUT"?`${quiz.durationMinutes} menit`:"Tanpa batas waktu"}</span><span>Target {quiz.passingScore}</span></div>{quiz.startsAt&&<p>Mulai: {wib(quiz.startsAt)}</p>}{quiz.endsAt&&<p>Berakhir: {wib(quiz.endsAt)}</p>}{quiz.maxAttempts&&<p>Percobaan: {used}/{quiz.maxAttempts}</p>}{session&&<QuizFavoriteButton quizId={quiz.id} initiallyFavorite={!!favorite}/>}
+ <div className="mt-5">{active?<Link className="button" href={`/latihan/${slug}/kerjakan?attempt=${active.id}`}>Lanjutkan sesi</Link>:!session?<Link className="button" href="/login">Login untuk mulai</Link>:error?<p className="rounded-xl bg-amber-50 p-3 text-amber-800">{error}</p>:quiz.premium&&!access?<Link className="button" href="/voucher">Tukar voucher akses</Link>:<form action={startQuizAction}><input type="hidden" name="quizId" value={quiz.id}/><button className="button">Mulai {quiz.type==="TRYOUT"?"tryout":"latihan"}</button></form>}</div>
+ {quiz.type==="TRYOUT"&&session&&<Link className="mt-3 block text-blue-700 font-semibold" href={`/latihan/${slug}/ranking`}>Peringkat peserta (anonim)</Link>}</aside><article className="card"><h3>Petunjuk</h3><p>Jawaban disimpan dan dinilai di server. Waktu tryout terus berjalan sejak sesi dimulai. Untuk tryout terjadwal, pembahasan tersedia setelah jadwal berakhir.</p>{quiz.topic&&<p className="meta mt-3">Topik: {quiz.topic.name}</p>}</article></div></section></>
 }
-

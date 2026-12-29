@@ -1,4 +1,6 @@
 ﻿import Link from "next/link";
+import { redirect } from "next/navigation";
+import { finalizeExpiredAttempts } from "@/lib/attempts";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -8,9 +10,12 @@ function formatMinutes(minutes: number) {
 
 export default async function DashboardPage() {
   const session = await requireUser();
+  if(session.role === "TEACHER") redirect("/guru");
+  if(session.role === "ADMIN") redirect("/admin");
+  await finalizeExpiredAttempts(session.id);
   const [user, completedAttempts, activeAttempt, quizzes] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: session.id }, include: { educationLevel: true, class: true } }),
-    prisma.quizAttempt.findMany({ where: { userId: session.id, status: "COMPLETED" }, include: { quiz: { include: { subject: true } } }, orderBy: { completedAt: "desc" }, take: 100 }),
+    prisma.quizAttempt.findMany({ where: { userId: session.id, status: "COMPLETED", OR:[{ranked:false},{quiz:{endsAt:null}},{quiz:{endsAt:{lte:new Date()}}}] }, include: { quiz: { include: { subject: true } } }, orderBy: { completedAt: "desc" }, take: 100 }),
     prisma.quizAttempt.findFirst({ where: { userId: session.id, status: "IN_PROGRESS" }, include: { quiz: { include: { subject: true, _count: { select: { quizQuestions: true } } } }, answers: true }, orderBy: { updatedAt: "desc" } }),
     prisma.quiz.findMany({ where: { status: "PUBLISHED", type:"PRACTICE",quizQuestions:{some:{},none:{question:{status:{not:"PUBLISHED"}}}} }, include: { subject: true, _count: { select: { quizQuestions: true } } }, take: 1, orderBy: { createdAt: "desc" } }),
   ]);
@@ -23,17 +28,18 @@ export default async function DashboardPage() {
   completedAttempts.forEach((attempt) => subjectCounts.set(attempt.quiz.subject.name, (subjectCounts.get(attempt.quiz.subject.name) ?? 0) + 1));
   const favorites = [...subjectCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
   const now = new Date();
+  const dayKey=(d:Date)=>d.toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
   const rhythm = Array.from({ length: 7 }, (_, dayIndex) => {
     const date = new Date(now);
     date.setHours(0, 0, 0, 0);
     date.setDate(now.getDate() - (6 - dayIndex));
     const label = new Intl.DateTimeFormat("id-ID", { weekday: "short" }).format(date);
-    const count = completedAttempts.filter((attempt) => attempt.completedAt?.toDateString() === date.toDateString()).length;
+    const count = completedAttempts.filter((attempt) => attempt.completedAt && dayKey(attempt.completedAt) === dayKey(date)).length;
     return { label, count };
   });
   const rhythmMax = Math.max(...rhythm.map((item) => item.count), 1);
   const recommendation = quizzes[0];
-  const completedToday = completedAttempts.filter((attempt) => attempt.completedAt?.toDateString() === now.toDateString()).reduce((total, attempt) => total + attempt.totalCount, 0);
+  const completedToday = completedAttempts.filter((attempt) => attempt.completedAt && dayKey(attempt.completedAt) === dayKey(now)).reduce((total, attempt) => total + attempt.totalCount, 0);
   const target = user.dailyGoal;
 
   return <div className="mx-auto w-full max-w-7xl px-5 py-8 lg:px-10"><div className="flex items-start justify-between"><div><p className="text-xs text-slate-400">Ruang belajar / Dashboard</p><h1 className="mt-5 text-3xl font-bold tracking-tight text-slate-900">Halo, {user.name.split(" ")[0]}.</h1><p className="mt-2 text-sm text-slate-500">Langkah kecil hari ini, lebih dekat ke impianmu.</p></div><div className="hidden text-right text-xs text-slate-500 sm:block"><strong className="block text-slate-800">{user.name}</strong>{user.educationLevel?.name ?? "Siswa"} · {user.class?.name ?? "Kelas belum dipilih"}</div></div>

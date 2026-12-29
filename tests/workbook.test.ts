@@ -1,0 +1,16 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import writeExcelFile from "write-excel-file/node";
+import { readRows } from "../lib/workbook";
+import { questionHeaders } from "../lib/csv";
+test("Excel template round-trips as text and numbers",async()=>{
+ const bytes=await writeExcelFile([[...questionHeaders],["TST-001","Berapa hasil 1+2?","1","2","3","4","C","1+2=3.",1,1,""]]).toArrayBuffer();
+ const rows=await readRows(new File([bytes],"test.xlsx"));
+ assert.deepEqual(rows[0],[...questionHeaders]);
+ assert.equal(rows[1][8],"1");
+ assert.equal(rows[1][6],"C");
+});
+test("Invalid ZIP and unsupported extension rejected",async()=>{
+ await assert.rejects(readRows(new File(["invalid"],"test.xlsx")));
+ await assert.rejects(readRows(new File(["test"],"test.xls")));
+});

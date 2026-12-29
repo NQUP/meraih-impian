@@ -26,3 +26,12 @@ GitHub Actions menguji migrasi pada PostgreSQL bersih serta menjalankan pemeriks
 
 ## Backup
 Gunakan `pg_dump -Fc -d meraih_impian -f meraih_impian.backup` dengan kredensial lokal yang dikonfigurasi secara aman. Uji pemulihan di database terpisah menggunakan `pg_restore`. Simpan backup terenkripsi di luar repository.
+
+## Perluasan fitur (29 Desember 2026)
+- Guru: edit soal sendiri yang belum terbit, susun paket draf, dan lihat ringkasan hasil hanya dari siswa yang ditugaskan admin. Penugasan dan nonaktif/aktif pengguna tersedia pada halaman edit pengguna.
+- Tryout: jadwal buka/tutup WIB, batas percobaan, deadline server, peringkat anonim berdasarkan skor terbaik, dan pembahasan ditahan sampai jadwal berakhir. Sesi yang sudah dimulai tidak diubah; gunakan paket baru untuk perubahan konten/jadwal. Ranking hanya menghitung peserta STUDENT pada tryout baru.
+- Impor: template XLSX/CSV, validasi dan preview, impor atomik dengan maksimal 200 soal. Formula spreadsheet ditolak. Rumus matematika dalam soal/opsi/pembahasan ditulis seperti `\(\frac{1}{2}\)` atau `\[x^2+1\]`.
+- Favorit soal terpisah dari favorit paket. Admin dapat menandai paket premium dan membuat voucher berkuota dan berkedaluwarsa. Voucher memberi akses paket, bukan pembelian; tidak ada pembayaran, harga, atau tagihan otomatis.
+- Bank soal awal: setelah seed jenjang, set `SEED_REVIEW_BANK=true` dan jalankan `npm run seed:bank`. Ini menambah 120 soal matematika orisinal SD–SMK sebagai REVIEW (tidak menerbitkan atau menimpa soal yang sudah diedit). Target 5.000 soal tetap perlu produksi dan review bertahap.
+- Jalankan `npx prisma migrate deploy` setelah backup. Jika production menggunakan proses otomatis, konfigurasikan HTTPS, akun email, kebijakan data siswa, dan pemeriksaan akses. Tryout bukan ujian dengan proctoring; jangan memakai ulang soal yang pembahasannya sudah terbuka pada tryout kompetitif.
+- Untuk finalisasi tryout kedaluwarsa saat peserta offline dan pembersihan sesi, jalankan POST `/api/maintenance` setiap beberapa menit dari scheduler dengan header `Authorization: Bearer <CRON_SECRET>` (secret acak minimal 32 karakter). Endpoint tidak aktif bila secret tidak diatur. Akses dashboard/riwayat sendiri juga menyelesaikan sesi kedaluwarsa.

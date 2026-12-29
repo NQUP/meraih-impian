@@ -102,7 +102,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
               <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 font-bold text-blue-600"><i aria-hidden="true" className="fa-solid fa-book-open" /></span><span className="min-w-0 break-words text-[10px] font-bold uppercase tracking-wide text-slate-400">{quiz.subject.name} · {quiz.subject.class?.name ?? quiz.subject.educationLevel.name}</span></div><span className={`shrink-0 rounded px-2 py-1 text-[10px] font-semibold ${difficultyStyle[difficulty]}`}>{difficultyLabel[difficulty]}</span></div>
               <h2 className="mt-5 text-lg font-bold text-slate-800">{quiz.title}</h2>
               <p className="mt-2 min-h-10 text-sm leading-5 text-slate-500">{quiz.description ?? "Latihan terarah untuk menguatkan konsep dan strategi."}</p>
-              <p className="mt-5 text-xs text-slate-400">{quiz._count.quizQuestions} soal · {quiz.durationMinutes} menit</p>
+              <p className="mt-5 text-xs text-slate-400">{quiz._count.quizQuestions} soal · {quiz.type==="TRYOUT"?`${quiz.durationMinutes} menit`:"Tanpa batas waktu"}{quiz.premium?" · Premium":""}</p>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><Link href={`/latihan/${quiz.slug}`} className="text-sm font-semibold text-blue-600">Mulai Latihan <span aria-hidden="true">→</span></Link></div>
             </article>;
           }) : <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 md:col-span-2">Belum ada paket latihan yang cocok. Coba atur ulang filter.</div>}

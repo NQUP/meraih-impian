@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { finalizeExpiredAttempts } from "@/lib/attempts";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 export default async function ProgressPage(){
  const user=await requireUser();
- const attempts=await prisma.quizAttempt.findMany({where:{userId:user.id,status:"COMPLETED"},include:{quiz:{include:{subject:true}}},orderBy:{completedAt:"desc"},take:100});
+ await finalizeExpiredAttempts(user.id);
+ const attempts=await prisma.quizAttempt.findMany({where:{userId:user.id,status:"COMPLETED",OR:[{ranked:false},{quiz:{endsAt:null}},{quiz:{endsAt:{lte:new Date()}}}]},include:{quiz:{include:{subject:true}}},orderBy:{completedAt:"desc"},take:100});
  const groups=new Map<string,{name:string;correct:number;total:number}>();
  for(const a of attempts){const g=groups.get(a.quiz.subjectId)??{name:a.quiz.subject.name,correct:0,total:0};g.correct+=a.correctCount;g.total+=a.totalCount;groups.set(a.quiz.subjectId,g);}
  const subjects=[...groups.entries()].map(([id,g])=>({...g,id,accuracy:g.total?Math.round(g.correct/g.total*100):0})).sort((a,b)=>a.accuracy-b.accuracy);

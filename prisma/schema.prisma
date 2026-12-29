@@ -178,6 +178,12 @@ model User {
   accountTokens  AccountToken[]
   emailVerifiedAt DateTime? @map("email_verified_at")
   dailyGoal      Int @default(20) @map("daily_goal")
+  disabledAt DateTime? @map("disabled_at")
+  assignedStudents TeacherAssignment[] @relation("TeacherAssignments")
+  assignedTeachers TeacherAssignment[] @relation("StudentAssignments")
+  quizFavorites QuizFavorite[]
+  quizAccess QuizAccess[]
+  redemptions VoucherRedemption[]
 
   @@index([role])
   @@index([educationLevelId])
@@ -193,6 +199,10 @@ model Quiz {
   subjectId       String     @map("subject_id") @db.Uuid
   topicId         String?    @map("topic_id") @db.Uuid
   type            QuizType   @default(PRACTICE)
+  startsAt DateTime? @map("starts_at")
+  endsAt DateTime? @map("ends_at")
+  maxAttempts Int? @map("max_attempts")
+  premium Boolean @default(false)
   semester        Int?
   curriculum      String?    @db.VarChar(80)
   durationMinutes Int        @default(30) @map("duration_minutes")
@@ -206,6 +216,9 @@ model Quiz {
   topic         Topic?         @relation(fields: [topicId], references: [id], onDelete: SetNull)
   quizQuestions QuizQuestion[]
   attempts      QuizAttempt[]
+  favorites QuizFavorite[]
+  access QuizAccess[]
+  vouchers Voucher[]
 
   @@index([subjectId])
   @@index([topicId])
@@ -239,6 +252,7 @@ model QuizAttempt {
   status       AttemptStatus @default(IN_PROGRESS)
   startedAt    DateTime      @default(now()) @map("started_at")
   snapshot     Json?
+  ranked Boolean @default(false)
   expiresAt    DateTime? @map("expires_at")
   completedAt  DateTime?     @map("completed_at")
   createdAt    DateTime      @default(now()) @map("created_at")
@@ -339,4 +353,58 @@ model SiteSetting {
   supportEmail String? @map("support_email") @db.VarChar(255)
   updatedAt DateTime @updatedAt @map("updated_at")
   @@map("site_settings")
+}
+
+model TeacherAssignment {
+  teacherId String @map("teacher_id") @db.Uuid
+  studentId String @map("student_id") @db.Uuid
+  teacher User @relation("TeacherAssignments", fields:[teacherId], references:[id], onDelete:Cascade)
+  student User @relation("StudentAssignments", fields:[studentId], references:[id], onDelete:Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+  @@id([teacherId, studentId])
+  @@index([studentId])
+  @@map("teacher_assignments")
+}
+
+model QuizFavorite {
+  userId String @map("user_id") @db.Uuid
+  quizId String @map("quiz_id") @db.Uuid
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  quiz Quiz @relation(fields:[quizId], references:[id], onDelete:Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+  @@id([userId, quizId])
+  @@map("quiz_favorites")
+}
+
+model QuizAccess {
+  userId String @map("user_id") @db.Uuid
+  quizId String @map("quiz_id") @db.Uuid
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  quiz Quiz @relation(fields:[quizId], references:[id], onDelete:Cascade)
+  grantedAt DateTime @default(now()) @map("granted_at")
+  @@id([userId, quizId])
+  @@map("quiz_access")
+}
+
+model Voucher {
+  id String @id @default(uuid()) @db.Uuid
+  codeHash String @unique @map("code_hash") @db.VarChar(64)
+  quizId String @map("quiz_id") @db.Uuid
+  quiz Quiz @relation(fields:[quizId], references:[id], onDelete:Cascade)
+  expiresAt DateTime @map("expires_at")
+  maxUses Int @map("max_uses")
+  disabledAt DateTime? @map("disabled_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  redemptions VoucherRedemption[]
+  @@map("vouchers")
+}
+
+model VoucherRedemption {
+  voucherId String @map("voucher_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  voucher Voucher @relation(fields:[voucherId], references:[id], onDelete:Cascade)
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  redeemedAt DateTime @default(now()) @map("redeemed_at")
+  @@id([voucherId,userId])
+  @@map("voucher_redemptions")
 }

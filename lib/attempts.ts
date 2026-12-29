@@ -35,7 +35,12 @@ export async function finishAttempt(userId: string, attemptId: string, incoming:
     const result = scoreAnswers(snapshot,selected);
     await tx.quizAnswer.deleteMany({where:{attemptId}});
     await tx.quizAnswer.createMany({data:result.rows.map(row=>({...row,attemptId}))});
-    await tx.quizAttempt.update({where:{id:attemptId},data:{score:result.score,correctCount:result.correctCount,totalCount:result.totalCount,status:"COMPLETED",completedAt:new Date()}});
+    await tx.quizAttempt.update({where:{id:attemptId},data:{score:result.score,correctCount:result.correctCount,totalCount:result.totalCount,status:"COMPLETED",completedAt:attempt.expiresAt&&isExpired(attempt.expiresAt)?attempt.expiresAt:new Date()}});
     return 200;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
+}
+
+export async function finalizeExpiredAttempts(userId:string) {
+ const expired=await prisma.quizAttempt.findMany({where:{userId,status:"IN_PROGRESS",expiresAt:{lte:new Date()}},select:{id:true},take:50});
+ for(const attempt of expired)await finishAttempt(userId,attempt.id,[]);
 }

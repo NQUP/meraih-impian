@@ -30,9 +30,9 @@ export async function getSession() {
   const token = (await cookies()).get(COOKIE_NAME)?.value;
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const session = await prisma.authSession.findUnique({ where: { tokenHash: tokenHash(token) }, select: {
-    expiresAt: true, user: { select: { id: true, email: true, name: true, role: true, emailVerifiedAt: true } },
+    expiresAt: true, user: { select: { id: true, email: true, name: true, role: true, emailVerifiedAt: true, disabledAt: true } },
   } });
-  if (!session || session.expiresAt <= new Date()) return null;
+  if (!session || session.expiresAt <= new Date() || session.user.disabledAt) return null;
   return session.user;
 }
 export async function requireUser() {

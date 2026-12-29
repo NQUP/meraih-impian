@@ -1,10 +1,11 @@
+import writeExcelFile from "write-excel-file/node";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { csvCell,questionHeaders } from "@/lib/csv";
 export async function GET(request:Request){
  const session=await getSession();
  if(session?.role!=="ADMIN")return new Response("Forbidden",{status:403});
- const kind=new URL(request.url).searchParams.get("kind");
+ const params=new URL(request.url).searchParams;const kind=params.get("kind");
  let rows:unknown[][];
  if(kind==="template")rows=[[...questionHeaders],["MTK-001","Berapa hasil 2 + 3?","3","4","5","6","C","2 + 3 = 5.",1,1,""]];
  else if(kind==="questions"){
@@ -14,5 +15,10 @@ export async function GET(request:Request){
   const attempts=await prisma.quizAttempt.findMany({where:{status:"COMPLETED"},include:{quiz:true,user:{select:{name:true}}},orderBy:{completedAt:"desc"}});
   rows=[["Nama","Paket","Nilai","Benar","Total","Tanggal"],...attempts.map(a=>[a.user.name,a.quiz.title,a.score,a.correctCount,a.totalCount,a.completedAt?.toISOString()])];
  }else return new Response("Not found",{status:404});
+ if(params.get("format")==="xlsx"){
+  const data=rows.map((row,i)=>row.map(v=>i===0?{value:String(v??""),fontWeight:"bold" as const}:typeof v==="number"?v:String(v??"")));
+  const bytes=await writeExcelFile(data,{sheet:"Meraih Impian",stickyRowsCount:1,columns:rows[0].map(()=>({width:24}))}).toBuffer();
+  return new Response(new Uint8Array(bytes),{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename="meraih-impian-${kind}.xlsx"`,"Cache-Control":"no-store"}});
+ }
  return new Response("\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n"),{headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":`attachment; filename="meraih-impian-${kind}.csv"`,"Cache-Control":"no-store"}});
 }
