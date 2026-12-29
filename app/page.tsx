@@ -16,21 +16,65 @@ export default async function HomePage(){
  prisma.quiz.findMany({where:{status:"PUBLISHED",quizQuestions:{some:{},none:{question:{status:{not:"PUBLISHED"}}}}},include:{subject:{include:{educationLevel:true}},_count:{select:{quizQuestions:true}}},orderBy:{createdAt:"desc"},take:3}),prisma.siteSetting.findUnique({where:{id:"main"}})
  ]);
  return <>
- {settings?.announcement&&<div className="bg-[#dceeea] px-5 py-3 text-center text-sm font-semibold text-teal-900">{settings.announcement}</div>}
- <section className="mi-home-hero"><div className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-14 sm:py-20 lg:grid-cols-[1.07fr_.93fr] lg:px-10 lg:py-24">
- <div><div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-cyan-100"><i className="fa-solid fa-graduation-cap" aria-hidden="true"/>Ruang belajar untuk pelajar Indonesia</div>
- <h1 className="text-4xl font-extrabold leading-[1.13] tracking-tight text-white sm:text-6xl">Langkah kecil hari ini,<br/><span className="text-[#8ee9dc]">impian besar esok.</span></h1>
- <p className="mt-6 max-w-xl text-base leading-7 text-slate-200 sm:text-lg">Belajar sesuai ritmemu dengan bank soal, pembahasan, dan simulasi tryout. Ukur perkembanganmu dan semakin percaya diri menghadapi ujian.</p>
- <div className="mt-8 flex flex-wrap gap-3"><Link href="/bank-soal" className="mi-cta-primary">Mulai belajar <i className="fa-solid fa-arrow-right" aria-hidden="true"/></Link><Link href="/tryout" className="mi-cta-secondary"><i className="fa-solid fa-stopwatch" aria-hidden="true"/>Jelajahi tryout</Link></div>
- <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-200">{["Latihan gratis","Pembahasan lengkap","Progres pribadi"].map(t=><span key={t}><i className="fa-solid fa-circle-check mr-2 text-teal-300" aria-hidden="true"/>{t}</span>)}</div></div>
- <div className="relative rounded-[2rem] border border-white/15 bg-white/10 p-3 shadow-2xl sm:p-5">
- <div className="rounded-[1.5rem] bg-white p-5 text-slate-800 sm:p-7"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold text-indigo-600">Ruang belajar</p><h2 className="mt-1 text-xl font-bold">Satu soal, satu kemajuan.</h2></div><span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-teal-100 text-xl text-teal-700"><i className="fa-solid fa-book-open" aria-hidden="true"/></span></div>
- <div className="mt-6 rounded-2xl bg-[#f3f5ff] p-5"><div className="flex items-center justify-between text-xs font-semibold text-indigo-700"><span>Contoh latihan · Matematika</span><span>SD</span></div><p className="mt-4 text-lg font-bold">Berapakah hasil 24 ÷ 6?</p><div className="mt-4 grid grid-cols-2 gap-2">{["3","4","5","6"].map(v=><div key={v} className={`rounded-xl border px-4 py-3 text-sm font-bold ${v==="4"?"border-teal-400 bg-teal-100 text-teal-800":"border-slate-200 bg-white text-slate-600"}`}>{v}{v==="4"&&<i className="fa-solid fa-check float-right" aria-hidden="true"/>}</div>)}</div><p className="mt-3 text-xs text-teal-800"><i className="fa-solid fa-circle-check mr-1" aria-hidden="true"/>Benar! 6 × 4 = 24.</p></div>
- <div className="mt-5 grid grid-cols-2 gap-3"><div className="rounded-xl border border-slate-100 p-3"><p className="text-xs text-slate-500">Soal tersedia</p><strong className="text-2xl text-indigo-700">{questionCount.toLocaleString("id-ID")}</strong></div><div className="rounded-xl border border-slate-100 p-3"><p className="text-xs text-slate-500">Paket belajar</p><strong className="text-2xl text-teal-700">{(quizCount+tryoutCount).toLocaleString("id-ID")}</strong></div></div></div></div>
- </div></section>
- <section className="mx-auto max-w-7xl px-6 py-14 lg:px-10"><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Belajar sesuai jenjangmu</h2><p className="mt-2 text-slate-500">Pilih jenjang untuk menemukan latihan yang tepat.</p></div><Link className="text-sm font-bold text-indigo-700" href="/jenjang">Semua jenjang →</Link></div><div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{levels.map(l=>{const style=levelStyle[l.name]??{icon:"fa-book",bg:"bg-indigo-100 text-indigo-700",description:"Temukan materi yang sesuai"};return <Link href={`/kelas?level=${l.id}`} key={l.id} className="mi-feature-card"><span className={`grid size-12 place-items-center rounded-2xl text-lg ${style.bg}`}><i className={`fa-solid ${style.icon}`} aria-hidden="true"/></span><h3 className="mt-5 text-2xl font-bold">{l.name}</h3><p className="mt-1 min-h-10 text-sm text-slate-500">{style.description}</p><p className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-sm font-semibold text-indigo-700">{l._count.classes} kelas<i className="fa-solid fa-arrow-right" aria-hidden="true"/></p></Link>})}</div>{!levels.length&&<p className="mt-5 text-slate-500">Jenjang sedang disiapkan oleh pengelola.</p>}</section>
- <section className="bg-[#eef2ff]"><div className="mx-auto max-w-7xl px-6 py-14 lg:px-10"><h2 className="text-2xl font-extrabold sm:text-3xl">Mata pelajaran</h2><p className="mt-2 text-slate-500">Temukan materi yang ingin kamu kuasai.</p><div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{subjects.map(s=><Link href={`/bank-soal?subject=${s.id}`} key={s.id} className="flex items-center gap-4 rounded-2xl border border-indigo-100 bg-white p-4 transition hover:-translate-y-1 hover:shadow-md"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600"><i className="fa-solid fa-book" aria-hidden="true"/></span><div><h3 className="font-bold">{s.name}</h3><p className="text-xs text-slate-500">{s.educationLevel.name} · {s._count.questions} soal</p></div></Link>)}</div></div></section>
- <section className="mx-auto max-w-7xl px-6 py-14 lg:px-10"><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-2xl font-extrabold sm:text-3xl">Paket terbaru</h2><p className="mt-2 text-slate-500">Mulai dari materi yang sudah tersedia.</p></div><Link href="/bank-soal" className="text-sm font-bold text-indigo-700">Lihat bank soal →</Link></div><div className="mt-6 grid gap-4 md:grid-cols-3">{latest.map(q=><Link href={`/latihan/${q.slug}`} key={q.id} className="mi-feature-card"><span className="inline-block rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">{q.type==="TRYOUT"?"Tryout":"Latihan"} · {q.subject.educationLevel.name}</span><h3 className="mt-4 text-xl font-bold">{q.title}</h3><p className="mt-3 line-clamp-2 text-sm text-slate-500">{q.description??q.subject.name}</p><p className="mt-6 border-t border-slate-100 pt-4 text-sm font-semibold text-indigo-700">{q._count.quizQuestions} soal · {q.type==="TRYOUT"?`${q.durationMinutes} menit`:"Tanpa timer"}</p></Link>)}</div>{!latest.length&&<p className="mt-6 rounded-2xl border border-dashed border-slate-300 p-6 text-slate-500">Paket belajar sedang disiapkan.</p>}</section>
- <section className="mx-auto max-w-7xl px-6 pb-16 lg:px-10"><div className="flex flex-col items-start justify-between gap-6 rounded-[2rem] bg-[#172554] px-7 py-9 text-white sm:flex-row sm:items-center sm:px-11"><div><h2 className="text-2xl font-extrabold sm:text-3xl">Siap memulai perjalanan belajarmu?</h2><p className="mt-2 text-slate-300">{studentCount? `${studentCount.toLocaleString("id-ID")} akun siswa telah terdaftar.`:"Buat akun untuk menyimpan hasil dan target belajar."}</p></div><Link href="/registrasi" className="mi-cta-primary shrink-0">Daftar gratis <i className="fa-solid fa-arrow-right" aria-hidden="true"/></Link></div></section>
+  {settings?.announcement && <div className="alert alert-info mb-0 rounded-none border-0 text-center" role="status">{settings.announcement}</div>}
+  <section className="mi-home-hero">
+    <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 md:py-16 lg:grid-cols-[1.1fr_.9fr]">
+      <div>
+        <p className="mb-3 text-sm font-semibold text-blue-700">Bank soal & tryout</p>
+        <h1 className="max-w-xl text-4xl font-bold leading-tight text-slate-900 sm:text-5xl">Persiapan ujian dimulai dari latihan yang tepat.</h1>
+        <p className="mt-5 max-w-lg text-base leading-7 text-slate-600">Temukan latihan soal SD, SMP, SMA, dan SMK. Kerjakan soal, pelajari pembahasan, dan pantau hasil belajarmu.</p>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Link href="/bank-soal" className="btn btn-primary">Lihat bank soal <i className="fa-solid fa-arrow-right ms-2" aria-hidden="true"/></Link>
+          <Link href="/tryout" className="btn btn-outline-secondary">Lihat tryout</Link>
+        </div>
+        <dl className="mt-8 flex flex-wrap gap-8 border-t border-slate-200 pt-5">
+          <div><dt className="text-sm text-slate-500">Soal tersedia</dt><dd className="mt-1 text-2xl font-bold text-slate-900">{questionCount.toLocaleString("id-ID")}</dd></div>
+          <div><dt className="text-sm text-slate-500">Paket latihan</dt><dd className="mt-1 text-2xl font-bold text-slate-900">{quizCount.toLocaleString("id-ID")}</dd></div>
+          <div><dt className="text-sm text-slate-500">Tryout</dt><dd className="mt-1 text-2xl font-bold text-slate-900">{tryoutCount.toLocaleString("id-ID")}</dd></div>
+        </dl>
+      </div>
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-5 py-3">
+          <h2 className="text-sm font-semibold text-slate-700"><i className="fa-solid fa-book-open mr-2 text-blue-700" aria-hidden="true"/>Contoh latihan</h2>
+          <span className="badge text-bg-light">Matematika · SD</span>
+        </div>
+        <div className="p-5 sm:p-6">
+          <p className="text-sm text-slate-500">Soal 1</p>
+          <h3 className="mt-2 text-xl font-semibold text-slate-900">Berapakah hasil 24 ÷ 6?</h3>
+          <ul className="mt-4 grid gap-2">
+            {["3","4","5","6"].map((v,i)=><li key={v} className={`flex items-center gap-3 rounded border px-3 py-2.5 text-sm ${v==="4"?"border-green-600 bg-green-50 text-green-800":"border-slate-200 text-slate-700"}`}><span className="w-5 text-sm font-semibold">{String.fromCharCode(65+i)}.</span>{v}{v==="4"&&<i className="fa-solid fa-check ml-auto" aria-label="Jawaban benar"/>}</li>)}
+          </ul>
+          <div className="alert alert-success mt-4 mb-0 text-sm" role="note"><strong>Jawaban benar.</strong> 6 × 4 = 24.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section className="mx-auto max-w-6xl px-5 py-10">
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div><h2 className="text-2xl font-bold">Pilih jenjang pendidikan</h2><p className="mt-1 text-sm text-slate-600">Cari latihan sesuai kelas dan materi sekolah.</p></div>
+      <Link className="btn btn-outline-secondary btn-sm" href="/jenjang">Semua jenjang</Link>
+    </div>
+    <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{levels.map(l=>{
+      const style=levelStyle[l.name]??{icon:"fa-book",bg:"bg-blue-50 text-blue-700",description:"Temukan materi yang sesuai"};
+      return <Link href={`/kelas?level=${l.id}`} key={l.id} className="mi-feature-card">
+        <div className="flex items-center gap-3"><span className={`grid size-10 shrink-0 place-items-center rounded ${style.bg}`}><i className={`fa-solid ${style.icon}`} aria-hidden="true"/></span><div><h3 className="text-lg font-semibold">{l.name}</h3><p className="text-sm text-slate-500">{l._count.classes} kelas</p></div><i className="fa-solid fa-chevron-right ml-auto text-xs text-slate-400" aria-hidden="true"/></div>
+      </Link>
+    })}</div>
+    {!levels.length&&<p className="empty mt-4">Jenjang pendidikan belum tersedia.</p>}
+  </section>
+  <section className="border-y border-slate-200 bg-white">
+    <div className="mx-auto max-w-6xl px-5 py-10"><h2 className="text-2xl font-bold">Mata pelajaran</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{subjects.map(s=><Link href={`/bank-soal?subject=${s.id}`} key={s.id} className="mi-feature-card"><h3 className="font-semibold">{s.name}</h3><p className="mt-1 text-sm text-slate-500">{s.educationLevel.name} · {s._count.questions} soal</p></Link>)}</div>{!subjects.length&&<p className="empty mt-4">Mata pelajaran belum tersedia.</p>}</div>
+  </section>
+  <section className="mx-auto max-w-6xl px-5 py-10">
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-bold">Paket terbaru</h2><Link href="/bank-soal" className="btn btn-outline-secondary btn-sm">Semua paket</Link></div>
+    <div className="mt-5 grid gap-3 md:grid-cols-3">{latest.map(q=><Link href={`/latihan/${q.slug}`} key={q.id} className="mi-feature-card"><span className="badge text-bg-primary">{q.type==="TRYOUT"?"Tryout":"Latihan"}</span><span className="ml-2 text-xs text-slate-500">{q.subject.educationLevel.name}</span><h3 className="mt-3 text-lg font-semibold">{q.title}</h3><p className="mt-2 line-clamp-2 text-sm text-slate-500">{q.description??q.subject.name}</p><p className="mt-4 border-t border-slate-200 pt-3 text-sm text-slate-600">{q._count.quizQuestions} soal · {q.type==="TRYOUT"?`${q.durationMinutes} menit`:"Tanpa timer"}</p></Link>)}</div>
+    {!latest.length&&<p className="empty mt-4">Paket belajar sedang disiapkan.</p>}
+  </section>
+  <section className="mx-auto max-w-6xl px-5 pb-10">
+    <div className="flex flex-col items-start justify-between gap-4 rounded-lg border border-slate-200 bg-white p-5 sm:flex-row sm:items-center">
+      <div><h2 className="text-lg font-semibold">Simpan hasil latihanmu</h2><p className="mt-1 text-sm text-slate-500">{studentCount? `${studentCount.toLocaleString("id-ID")} akun siswa telah terdaftar.`:"Daftar untuk menyimpan riwayat dan target belajar."}</p></div>
+      <Link href="/registrasi" className="btn btn-primary shrink-0">Daftar gratis</Link>
+    </div>
+  </section>
  </>;
 }

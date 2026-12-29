@@ -16,12 +16,12 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
     <PageIntro eyebrow="Peta belajar" title="Daftar kelas" description="Pilih kelas untuk menampilkan mata pelajaran dan latihan yang sesuai." />
     <section className="content-section"><div className="shell">
       <form className="filters" action="/kelas">
-        <div className="field"><label htmlFor="level-filter">Filter jenjang</label><select id="level-filter" name="level" defaultValue={level ?? ""}>
+        <div className="field"><label htmlFor="level-filter">Filter jenjang</label><select className="form-select" id="level-filter" name="level" defaultValue={level ?? ""}>
           <option value="">Semua jenjang</option>
           {levels.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select></div>
-        <button className="button" type="submit">Terapkan filter</button>
-        <Link className="button button-secondary" href="/mata-pelajaran">Lihat mata pelajaran</Link>
+        <button className="btn btn-primary w-fit" type="submit">Terapkan filter</button>
+        <Link className="btn btn-outline-secondary w-fit" href="/mata-pelajaran">Lihat mata pelajaran</Link>
       </form>
       <div className="grid list-grid three">
         {classes.length ? classes.map((item) => <Link className="card card-link" href={`/mata-pelajaran?class=${item.id}`} key={item.id}>

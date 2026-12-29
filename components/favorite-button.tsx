@@ -13,5 +13,5 @@ export function FavoriteButton({ questionId, initiallyFavorite = false }: { ques
     if (response.ok) { setFavorite(!favorite); router.refresh(); }
     } catch { /* Keep the existing favorite state. */ } finally {setPending(false); }
   }
-  return <button type="button" disabled={pending} aria-pressed={favorite} onClick={() => void toggle()} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${favorite ? "bg-amber-50 text-amber-600" : "bg-slate-100 text-slate-500"}`}>{favorite ? "★ Tersimpan" : "☆ Favorit"}</button>;
+  return <button type="button" disabled={pending} aria-pressed={favorite} onClick={() => void toggle()} className={`btn btn-sm ${favorite ? "btn-warning" : "btn-outline-secondary"}`}>{favorite ? "★ Tersimpan" : "☆ Favorit"}</button>;
 }

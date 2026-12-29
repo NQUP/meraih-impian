@@ -76,7 +76,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   return <div className="admin-dashboard mx-auto w-full max-w-7xl px-5 py-7 lg:px-10">
     <header className="admin-welcome">
       <div className="admin-welcome-copy">
-        <p className="admin-welcome-eyebrow"><i aria-hidden="true" className="fa-solid fa-sparkles" /> Ruang pengelola</p>
+        <p className="admin-welcome-eyebrow">Ruang pengelola</p>
         <h1>Ringkasan platform</h1>
         <p>Pantau aktivitas belajar dan kelola konten dari satu tempat.</p>
       </div>
@@ -90,14 +90,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     </header>
 
     <section className="admin-stat-grid" aria-label="Statistik platform">
-      {metricCards.map((item, index) => <article className={`admin-stat-card tone-${item.tone}`} key={item.label} style={{ animationDelay: `${index * 70}ms` }}>
+      {metricCards.map((item) => <article className={`admin-stat-card tone-${item.tone}`} key={item.label}>
         <div className="admin-stat-top">
           <span className="admin-stat-icon"><i aria-hidden="true" className={`fa-solid ${item.icon}`} /></span>
-          <span className="admin-stat-menu" aria-hidden="true">•••</span>
         </div>
         <p>{item.label}</p>
         <strong>{item.value.toLocaleString("id-ID")}</strong>
-        <span className="admin-stat-growth"><i aria-hidden="true" className="fa-solid fa-arrow-trend-up" /> {item.growth}</span>
+        <span className="admin-stat-growth">{item.growth}</span>
       </article>)}
     </section>
 

@@ -10,13 +10,15 @@
         "postinstall": "prisma generate",
         "test": "node --import tsx --test tests/*.test.ts",
         "typecheck": "tsc --noEmit",
-        "seed:bank": "node --import tsx prisma/seed-bank.ts"
+        "seed:bank": "node --import tsx prisma/seed-bank.ts",
+        "styles:bootstrap": "sass --load-path=node_modules --style=compressed --no-source-map --no-charset --quiet-deps --silence-deprecation=import styles/bootstrap-components.scss app/bootstrap-components.css"
     },
     "dependencies": {
         "@auth/prisma-adapter": "^2.11.3",
         "@fortawesome/fontawesome-free": "^7.3.1",
         "@prisma/client": "6.19.3",
         "bcryptjs": "^3.0.3",
+        "bootstrap": "5.3.8",
         "dotenv": "^18.0.10",
         "katex": "0.19.4",
         "next": "16.4.6",
@@ -36,6 +38,7 @@
         "eslint": "^9",
         "eslint-config-next": "16.4.6",
         "prisma": "6.19.3",
+        "sass": "1.109.0",
         "tailwindcss": "4.3.3",
         "tsx": "^4.23.15",
         "typescript": "^5"

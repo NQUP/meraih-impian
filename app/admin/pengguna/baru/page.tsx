@@ -15,7 +15,7 @@ export default async function NewAdminUserPage() {
     <PageIntro eyebrow="Manajemen pengguna" title="Tambah pengguna" description="Buat akun siswa, guru, atau admin baru." crumbs={[{ label: "Pengguna", href: "/admin?tab=users" }, { label: "Tambah pengguna" }]} />
     <section className="content-section"><div className="admin-content"><section className="admin-panel">
       <AdminUserForm action={createAdminUserAction} levels={levels} classes={classes} />
-      <Link className="button button-secondary" href="/admin?tab=users">Kembali ke pengguna</Link>
+      <Link className="btn btn-outline-secondary w-fit" href="/admin?tab=users">Kembali ke pengguna</Link>
     </section></div></section>
   </>;
 }

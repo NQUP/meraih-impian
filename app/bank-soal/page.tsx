@@ -70,16 +70,16 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
     <div className="mt-5"><h1 className="text-3xl font-bold tracking-tight text-slate-900">Bank soal</h1><p className="mt-2 text-sm text-slate-500">Temukan latihan yang sesuai dengan tujuan belajarmu.</p></div>
     <div className="mt-8 grid min-w-0 gap-7 lg:grid-cols-[220px_minmax(0,1fr)]">
       <aside className="min-w-0">
-        <form action="/bank-soal" className="rounded-xl border border-slate-200 bg-white p-4">
+        <form action="/bank-soal" className="rounded-lg border border-slate-200 bg-white p-4">
           <div className="flex items-center justify-between"><h2 className="font-semibold text-slate-800">Filter soal</h2><Link href="/bank-soal" className="text-xs font-semibold text-blue-600">Reset</Link></div>
           {params.q && <input type="hidden" name="q" value={params.q} />}
           {params.topic && <input type="hidden" name="topic" value={params.topic} />}
-          <label className="mt-5 block text-xs font-medium text-slate-600">Jenjang pendidikan<select name="level" defaultValue={params.level} className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-blue-500"><option value="">Semua jenjang</option>{levels.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-          <label className="mt-4 block text-xs font-medium text-slate-600">Kelas<select name="class" defaultValue={params.class} className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-blue-500"><option value="">Semua kelas</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.educationLevel.name} · {item.name}</option>)}</select></label>
-          <label className="mt-4 block text-xs font-medium text-slate-600">Mata pelajaran<select name="subject" defaultValue={params.subject} className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-blue-500"><option value="">Semua pelajaran</option>{subjects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-          <label className="mt-4 block text-xs font-medium text-slate-600">Semester<select name="semester" defaultValue={params.semester} className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-blue-500"><option value="">Semua semester</option><option value="1">Semester 1</option><option value="2">Semester 2</option></select></label>
+          <label className="mt-5 block text-xs font-medium text-slate-600">Jenjang pendidikan<select name="level" defaultValue={params.level} className="form-select mt-2 w-full"><option value="">Semua jenjang</option>{levels.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <label className="mt-4 block text-xs font-medium text-slate-600">Kelas<select name="class" defaultValue={params.class} className="form-select mt-2 w-full"><option value="">Semua kelas</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.educationLevel.name} · {item.name}</option>)}</select></label>
+          <label className="mt-4 block text-xs font-medium text-slate-600">Mata pelajaran<select name="subject" defaultValue={params.subject} className="form-select mt-2 w-full"><option value="">Semua pelajaran</option>{subjects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <label className="mt-4 block text-xs font-medium text-slate-600">Semester<select name="semester" defaultValue={params.semester} className="form-select mt-2 w-full"><option value="">Semua semester</option><option value="1">Semester 1</option><option value="2">Semester 2</option></select></label>
           <div className="mt-5"><p className="text-xs font-medium text-slate-600">Tingkat kesulitan</p><div className="mt-3 space-y-2 text-sm text-slate-500">{difficulties.map(([value, label]) => <label className="flex items-center gap-2" key={value}><input className="size-4 accent-blue-600" type="checkbox" name="difficulty" value={value} defaultChecked={selectedDifficulty.includes(value)} />{label}</label>)}</div></div>
-          <button className="mt-6 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700" type="submit">Terapkan Filter</button>
+          <button className="btn btn-primary mt-6 w-full" type="submit">Terapkan Filter</button>
         </form>
       </aside>
       <section className="min-w-0">
@@ -90,22 +90,22 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
           {params.topic && <input type="hidden" name="topic" value={params.topic} />}
           {params.semester && <input type="hidden" name="semester" value={params.semester} />}
           {selectedDifficulty.map((value) => <input key={value} type="hidden" name="difficulty" value={value} />)}
-          <input name="q" defaultValue={params.q} placeholder="Cari materi, mata pelajaran, atau paket soal..." className="min-w-0 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none placeholder:text-slate-400 focus:border-blue-500" />
-          <button className="w-full rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto" type="submit">Cari Soal</button>
-          <Link href="/favorit" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-600 hover:border-blue-200 hover:text-blue-600"><i aria-hidden="true" className="fa-regular fa-heart" />Favorit Saya</Link>
+          <input name="q" defaultValue={params.q} placeholder="Cari materi, mata pelajaran, atau paket soal..." className="form-control min-w-0 w-full" />
+          <button className="btn btn-primary w-full sm:w-auto" type="submit">Cari Soal</button>
+          <Link href="/favorit" className="btn btn-outline-secondary whitespace-nowrap"><i aria-hidden="true" className="fa-regular fa-heart" />Favorit Saya</Link>
         </form>
         <div className="mt-7 flex flex-wrap items-center gap-2"><strong className="mr-3 text-sm text-slate-700">{total} paket latihan ditemukan</strong>{active.map((label) => <span className="rounded-md bg-blue-50 px-3 py-1.5 text-xs text-blue-600" key={label}>{label}</span>)}</div>
         <div className="mt-6 grid min-w-0 gap-4 md:grid-cols-2">
           {quizzes.length ? quizzes.map((quiz) => {
             const difficulty = quiz.quizQuestions[0]?.question.difficulty ?? 2;
-            return <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-5" key={quiz.id}>
+            return <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-5" key={quiz.id}>
               <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 font-bold text-blue-600"><i aria-hidden="true" className="fa-solid fa-book-open" /></span><span className="min-w-0 break-words text-[10px] font-bold uppercase tracking-wide text-slate-400">{quiz.subject.name} · {quiz.subject.class?.name ?? quiz.subject.educationLevel.name}</span></div><span className={`shrink-0 rounded px-2 py-1 text-[10px] font-semibold ${difficultyStyle[difficulty]}`}>{difficultyLabel[difficulty]}</span></div>
               <h2 className="mt-5 text-lg font-bold text-slate-800">{quiz.title}</h2>
               <p className="mt-2 min-h-10 text-sm leading-5 text-slate-500">{quiz.description ?? "Latihan terarah untuk menguatkan konsep dan strategi."}</p>
               <p className="mt-5 text-xs text-slate-400">{quiz._count.quizQuestions} soal · {quiz.type==="TRYOUT"?`${quiz.durationMinutes} menit`:"Tanpa batas waktu"}{quiz.premium?" · Premium":""}</p>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><Link href={`/latihan/${quiz.slug}`} className="text-sm font-semibold text-blue-600">Mulai Latihan <span aria-hidden="true">→</span></Link></div>
             </article>;
-          }) : <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 md:col-span-2">Belum ada paket latihan yang cocok. Coba atur ulang filter.</div>}
+          }) : <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 md:col-span-2">Belum ada paket latihan yang cocok. Coba atur ulang filter.</div>}
         </div>
         <nav className="mt-8 flex items-center justify-center gap-2 text-sm" aria-label="Halaman bank soal">
           {page > 1 && <Link aria-label="Halaman sebelumnya" href={pageHref(page - 1)} className="rounded-lg px-3 py-2 text-slate-500 hover:bg-white">←</Link>}
