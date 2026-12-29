@@ -35,12 +35,12 @@ export default async function HomePage() {
       <div className="site-container py-6 sm:py-9">
         <div className="mi-hero-panel grid overflow-hidden lg:grid-cols-[1.05fr_.95fr]">
           <div className="relative z-10 flex flex-col justify-center px-6 py-10 sm:px-10 sm:py-14 lg:px-12 lg:py-16">
-            <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-teal-100"><i className="fa-solid fa-book-open" aria-hidden="true"/> Latihan soal SD sampai SMA/SMK</p>
+            <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-teal-100"><i className="fa-solid fa-book-open" aria-hidden="true"/> Materi dan latihan gratis SD–SMK</p>
             <h1 className="max-w-xl text-[2.45rem] font-bold leading-[1.12] tracking-[-.035em] text-white sm:text-5xl xl:text-[3.5rem]">Belajar lebih siap, <span className="text-[#ffdb8b]">raih impianmu.</span></h1>
             <p className="mt-5 max-w-lg text-base leading-7 text-slate-100">Pahami materi lewat latihan soal, pembahasan, dan simulasi tryout. Persiapkan ujian dengan cara belajarmu sendiri.</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/bank-soal" className="btn btn-warning btn-lg">Mulai belajar <i className="fa-solid fa-arrow-right ms-2" aria-hidden="true"/></Link>
-              <Link href="/tryout" className="btn btn-outline-light btn-lg">Ikuti tryout</Link>
+              <Link href="/materi" className="btn btn-outline-light btn-lg">Pelajari materi</Link>
             </div>
           </div>
           <div className="mi-hero-visual relative min-h-64 overflow-hidden lg:min-h-[365px]">
@@ -123,7 +123,7 @@ export default async function HomePage() {
             <i className={`fa-solid ${subjectIcon(q.subject.name)} text-4xl opacity-60`} aria-hidden="true"/>
           </div>
           <div className="flex flex-1 flex-col p-5">
-            <div className="flex flex-wrap items-center gap-2"><span className={`badge ${q.type==="TRYOUT"?"text-bg-warning":"text-bg-primary"}`}>{q.type==="TRYOUT"?"Tryout":"Latihan"}</span>{q.premium && <span className="badge text-bg-secondary">Premium</span>}</div>
+            <div className="flex flex-wrap items-center gap-2"><span className={`badge ${q.type==="TRYOUT"?"text-bg-warning":"text-bg-primary"}`}>{q.type==="TRYOUT"?"Tryout":"Latihan"}</span><span className="text-xs font-medium text-emerald-700">Gratis</span></div>
             <h3 className="mt-3 text-lg font-bold leading-snug text-slate-900"><Link href={`/latihan/${q.slug}`}>{q.title}</Link></h3>
             <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{q.description ?? q.subject.name}</p>
             <div className="mt-auto pt-4">

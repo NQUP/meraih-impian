@@ -9,6 +9,9 @@ import { logoutAction } from "@/app/actions";
 const items = [
   ["Ringkasan", "/admin", "fa-solid fa-gauge-high"],
   ["Manajemen Soal", "/admin/soal", "fa-solid fa-book-open"],
+  ["Review soal", "/admin/review", "fa-solid fa-list-check"],
+  ["Materi", "/admin/materi", "fa-solid fa-book"],
+  ["Laporan soal", "/admin/laporan-soal", "fa-solid fa-flag"],
   ["Paket Latihan", "/admin/paket", "fa-solid fa-layer-group"],
   ["Pengguna", "/admin/pengguna", "fa-solid fa-users"],
   ["Impor soal","/admin/impor","fa-solid fa-file-import"],
@@ -53,7 +56,7 @@ export function AdminNavigation() {
             ? pathname === baseHref && searchParams.get("tab") === tab
             : baseHref === "/admin"
               ? pathname === "/admin" && !searchParams.has("tab")
-              : pathname.startsWith(baseHref);
+              : pathname === baseHref || pathname.startsWith(baseHref + "/");
 
           return (
             <Link

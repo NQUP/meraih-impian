@@ -22,7 +22,7 @@ GitHub Actions menguji migrasi pada PostgreSQL bersih serta menjalankan pemeriks
 - Rate limit login berdasarkan email menggunakan tabel database. Tambahkan rate limit IP di reverse proxy/CDN produksi untuk mengatasi percobaan terhadap banyak akun. Jadwalkan pembersihan rate_limits, auth_sessions, account_tokens yang kedaluwarsa.
 - Admin dapat mengimpor CSV per mata pelajaran maksimal 200 soal; semua hasil impor berstatus REVIEW. Template dapat diunduh lewat halaman Impor. Export laporan hanya dapat diakses admin.
 - Kebijakan privasi dan syarat penggunaan adalah draf awal yang perlu ditinjau, termasuk kontak, persetujuan orang tua/wali, retensi dan mekanisme penghapusan data sebelum peluncuran.
-- Monetisasi/pembayaran belum diaktifkan; memerlukan pilihan model bisnis, konfigurasi provider, dan kebijakan operasional.
+- Semua paket latihan, materi, dan tryout gratis. Pembayaran serta pembatasan voucher/premium tidak diaktifkan.
 
 ## Backup
 Gunakan `pg_dump -Fc -d meraih_impian -f meraih_impian.backup` dengan kredensial lokal yang dikonfigurasi secara aman. Uji pemulihan di database terpisah menggunakan `pg_restore`. Simpan backup terenkripsi di luar repository.
@@ -31,7 +31,15 @@ Gunakan `pg_dump -Fc -d meraih_impian -f meraih_impian.backup` dengan kredensial
 - Guru: edit soal sendiri yang belum terbit, susun paket draf, dan lihat ringkasan hasil hanya dari siswa yang ditugaskan admin. Penugasan dan nonaktif/aktif pengguna tersedia pada halaman edit pengguna.
 - Tryout: jadwal buka/tutup WIB, batas percobaan, deadline server, peringkat anonim berdasarkan skor terbaik, dan pembahasan ditahan sampai jadwal berakhir. Sesi yang sudah dimulai tidak diubah; gunakan paket baru untuk perubahan konten/jadwal. Ranking hanya menghitung peserta STUDENT pada tryout baru.
 - Impor: template XLSX/CSV, validasi dan preview, impor atomik dengan maksimal 200 soal. Formula spreadsheet ditolak. Rumus matematika dalam soal/opsi/pembahasan ditulis seperti `\(\frac{1}{2}\)` atau `\[x^2+1\]`.
-- Favorit soal terpisah dari favorit paket. Admin dapat menandai paket premium dan membuat voucher berkuota dan berkedaluwarsa. Voucher memberi akses paket, bukan pembelian; tidak ada pembayaran, harga, atau tagihan otomatis.
+- Favorit soal terpisah dari favorit paket. Mekanisme premium/voucher lama sekarang nonaktif; catatan historis tetap tersimpan.
 - Bank soal awal: setelah seed jenjang, set `SEED_REVIEW_BANK=true` dan jalankan `npm run seed:bank`. Ini menambah 120 soal matematika orisinal SD–SMK sebagai REVIEW (tidak menerbitkan atau menimpa soal yang sudah diedit). Target 5.000 soal tetap perlu produksi dan review bertahap.
 - Jalankan `npx prisma migrate deploy` setelah backup. Jika production menggunakan proses otomatis, konfigurasikan HTTPS, akun email, kebijakan data siswa, dan pemeriksaan akses. Tryout bukan ujian dengan proctoring; jangan memakai ulang soal yang pembahasannya sudah terbuka pada tryout kompetitif.
 - Untuk finalisasi tryout kedaluwarsa saat peserta offline dan pembersihan sesi, jalankan POST `/api/maintenance` setiap beberapa menit dari scheduler dengan header `Authorization: Bearer <CRON_SECRET>` (secret acak minimal 32 karakter). Endpoint tidak aktif bila secret tidak diatur. Akses dashboard/riwayat sendiri juga menyelesaikan sesi kedaluwarsa.
+
+## Materi gratis dan review konten
+- Setelah backup, jalankan `npx prisma migrate deploy` dan `npx prisma generate`. Migrasi free-learning menambah materi dan laporan soal, serta membuka seluruh paket yang sebelumnya premium. Tidak ada tabel data lama yang dihapus.
+- Untuk menambahkan konten awal, jalankan `npm run seed:learning`. Script ini menyiapkan 27 modul dan 81 soal baru dengan contoh/pembahasan pada 15 kombinasi jenjang/kelas SD–SMK. Konten lama tidak diperbarui. Seed dapat dipanggil ulang; soal dan materi yang sudah tersedia dilewati. Penempatan kelas bersifat usulan, bukan pemetaan kurikulum resmi. Semua konten baru berstatus REVIEW.
+- Admin membuka **Materi**, membaca isi dan memilih status PUBLISHED. Guru hanya dapat mengajukan/mengedit materi miliknya yang belum terbit; admin memberikan catatan melalui status DRAFT.
+- Admin membuka **Review soal**, memeriksa setiap soal termasuk opsi dan pembahasan, mencentang yang valid, lalu menerbitkan. Catatan revisi mengembalikan soal ke DRAFT agar guru dapat memperbaiki. Buat paket draf dari maksimal 50 soal terbit per topik melalui halaman Review soal; periksa paket dan terbitkan manual.
+- Siswa melaporkan kesalahan dari halaman hasil miliknya setelah pembahasan tersedia. Admin memeriksa laporan pada **Laporan soal** dan mencatat penyelesaian. Perbaikan konten tidak mengubah snapshot/nilai sesi terdahulu.
+- Konten starter 120 soal matematika pada `seed:bank` tetap tersedia terpisah; tidak ada kewajiban menambah dataset tersebut jika sudah ada.

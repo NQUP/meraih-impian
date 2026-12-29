@@ -13,11 +13,10 @@ export default async function DashboardPage() {
   if(session.role === "TEACHER") redirect("/guru");
   if(session.role === "ADMIN") redirect("/admin");
   await finalizeExpiredAttempts(session.id);
-  const [user, completedAttempts, activeAttempt, quizzes] = await Promise.all([
+  const [user, completedAttempts, activeAttempt] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: session.id }, include: { educationLevel: true, class: true } }),
     prisma.quizAttempt.findMany({ where: { userId: session.id, status: "COMPLETED", OR:[{ranked:false},{quiz:{endsAt:null}},{quiz:{endsAt:{lte:new Date()}}}] }, include: { quiz: { include: { subject: true } } }, orderBy: { completedAt: "desc" }, take: 100 }),
     prisma.quizAttempt.findFirst({ where: { userId: session.id, status: "IN_PROGRESS" }, include: { quiz: { include: { subject: true, _count: { select: { quizQuestions: true } } } }, answers: true }, orderBy: { updatedAt: "desc" } }),
-    prisma.quiz.findMany({ where: { status: "PUBLISHED", type:"PRACTICE",quizQuestions:{some:{},none:{question:{status:{not:"PUBLISHED"}}}} }, include: { subject: true, _count: { select: { quizQuestions: true } } }, take: 1, orderBy: { createdAt: "desc" } }),
   ]);
 
   const totalQuestions = completedAttempts.reduce((total, attempt) => total + attempt.totalCount, 0);
@@ -38,7 +37,11 @@ export default async function DashboardPage() {
     return { label, count };
   });
   const rhythmMax = Math.max(...rhythm.map((item) => item.count), 1);
-  const recommendation = quizzes[0];
+  const recommendation = await prisma.quiz.findFirst({
+    where:{status:"PUBLISHED",type:"PRACTICE",quizQuestions:{some:{},none:{question:{status:{not:"PUBLISHED"}}}},
+      ...(user.educationLevelId||user.classId ? {subject:{...(user.educationLevelId?{educationLevelId:user.educationLevelId}:{}),...(user.classId?{OR:[{classId:user.classId},{classId:null}]}:{})}}:{})},
+    include:{subject:true,_count:{select:{quizQuestions:true}}},orderBy:{createdAt:"desc"}
+  });
   const completedToday = completedAttempts.filter((attempt) => attempt.completedAt && dayKey(attempt.completedAt) === dayKey(now)).reduce((total, attempt) => total + attempt.totalCount, 0);
   const target = user.dailyGoal;
 
@@ -96,7 +99,7 @@ export default async function DashboardPage() {
           <Link href="/profil" className="mi-text-link mt-3 text-sm">Atur target <i className="fa-solid fa-chevron-right text-xs" aria-hidden="true"/></Link>
         </section>
         <section className="mi-workspace-card p-5"><h2 className="text-lg font-bold">Akses cepat</h2><div className="mt-3 grid gap-2">
-          {[["Bank soal","/bank-soal","fa-book-open"],["Tryout","/tryout","fa-stopwatch"],["Soal favorit","/favorit","fa-heart"]].map(([label,href,icon])=><Link key={href} href={href} className="flex items-center gap-3 rounded-lg border border-slate-200 p-3 text-sm font-medium hover:border-teal-300"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-teal-50 text-teal-800"><i className={`fa-solid ${icon}`} aria-hidden="true"/></span>{label}<i className="fa-solid fa-chevron-right ml-auto text-xs text-slate-400" aria-hidden="true"/></Link>)}
+          {[["Bank soal","/bank-soal","fa-book-open"],["Materi belajar","/materi?"+new URLSearchParams({level:user.educationLevelId??"",class:user.classId??""}),"fa-book"],["Tryout","/tryout","fa-stopwatch"],["Soal favorit","/favorit","fa-heart"]].map(([label,href,icon])=><Link key={href} href={href} className="flex items-center gap-3 rounded-lg border border-slate-200 p-3 text-sm font-medium hover:border-teal-300"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-teal-50 text-teal-800"><i className={`fa-solid ${icon}`} aria-hidden="true"/></span>{label}<i className="fa-solid fa-chevron-right ml-auto text-xs text-slate-400" aria-hidden="true"/></Link>)}
         </div></section>
         {recommendation && <section className="mi-course-card"><div className="mi-course-cover flex items-center justify-between gap-3"><div><p className="text-xs font-semibold">Paket latihan terbaru</p><h2 className="mt-1 font-bold">{recommendation.subject.name}</h2></div><i className="fa-solid fa-book text-3xl opacity-60" aria-hidden="true"/></div><div className="p-5"><h3 className="font-bold leading-snug text-slate-900">{recommendation.title}</h3><p className="mt-2 text-sm text-slate-600">{recommendation._count.quizQuestions} soal · Tanpa timer</p><Link href={`/latihan/${recommendation.slug}`} className="btn btn-primary mt-4 w-full">Lihat latihan</Link></div></section>}
         {favorites.length>0&&<section className="mi-workspace-card p-5"><h2 className="font-bold">Mata pelajaran sering dipelajari</h2><div className="mt-4 divide-y divide-slate-100">{favorites.map(([subject,count])=><div key={subject} className="flex items-center justify-between gap-3 py-2 text-sm"><span className="font-medium">{subject}</span><span className="text-slate-500">{count} paket</span></div>)}</div></section>}

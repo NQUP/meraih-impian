@@ -100,6 +100,7 @@ model Topic {
   subject   Subject    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   questions Question[]
   quizzes   Quiz[]
+  material LearningMaterial?
 
   @@unique([subjectId, name])
   @@index([subjectId])
@@ -119,6 +120,7 @@ model Question {
   classId          String?        @map("class_id") @db.Uuid
   correctAnswer    String         @map("correct_answer") @db.VarChar(10)
   explanation      String?
+  reviewNote       String?        @map("review_note") @db.VarChar(500)
   difficulty       Int            @default(1)
   status           QuestionStatus @default(DRAFT)
   createdById      String?        @map("created_by_id") @db.Uuid
@@ -133,6 +135,7 @@ model Question {
   quizQuestions  QuizQuestion[]
   quizAnswers    QuizAnswer[]
   favorites      Favorite[]
+  reports        QuestionReport[]
 
   @@index([subjectId])
   @@index([topicId])
@@ -184,6 +187,7 @@ model User {
   quizFavorites QuizFavorite[]
   quizAccess QuizAccess[]
   redemptions VoucherRedemption[]
+  materials LearningMaterial[]
 
   @@index([role])
   @@index([educationLevelId])
@@ -261,6 +265,7 @@ model QuizAttempt {
   user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   quiz    Quiz         @relation(fields: [quizId], references: [id], onDelete: Restrict)
   answers QuizAnswer[]
+  reports QuestionReport[]
 
   @@index([userId])
   @@index([quizId])
@@ -407,4 +412,43 @@ model VoucherRedemption {
   redeemedAt DateTime @default(now()) @map("redeemed_at")
   @@id([voucherId,userId])
   @@map("voucher_redemptions")
+}
+
+/// One reviewable learning module per topic. Content is plain text, not HTML.
+model LearningMaterial {
+  id          String         @id @default(uuid()) @db.Uuid
+  topicId     String         @unique @map("topic_id") @db.Uuid
+  authorId    String?        @map("author_id") @db.Uuid
+  title       String         @db.VarChar(160)
+  summary     String         @db.VarChar(500)
+  content     String
+  example     String
+  status      QuestionStatus @default(REVIEW)
+  reviewNote  String?        @map("review_note") @db.VarChar(500)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+  topic       Topic          @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  author      User?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([status, updatedAt])
+  @@index([authorId])
+  @@map("learning_materials")
+}
+
+model QuestionReport {
+  id          String      @id @default(uuid()) @db.Uuid
+  attemptId   String      @map("attempt_id") @db.Uuid
+  questionId  String      @map("question_id") @db.Uuid
+  reason      String      @db.VarChar(32)
+  detail      String      @db.VarChar(500)
+  resolvedAt  DateTime?   @map("resolved_at")
+  resolution  String?     @db.VarChar(500)
+  createdAt   DateTime    @default(now()) @map("created_at")
+  attempt     QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question    Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@index([resolvedAt, createdAt])
+  @@index([questionId])
+  @@map("question_reports")
 }

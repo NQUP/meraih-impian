@@ -82,7 +82,6 @@ export async function startQuizAction(formData: FormData) {
     if (!student || student.disabledAt || (quiz.type==="TRYOUT"&&student.role!=="STUDENT")) return null;
     const existing = await tx.quizAttempt.findFirst({where:{userId,quizId,status:"IN_PROGRESS"},orderBy:{createdAt:"desc"}});
     if (existing) return { id:existing.id, slug:quiz.slug };
-    if (quiz.premium && !await tx.quizAccess.findUnique({where:{userId_quizId:{userId,quizId}}})) return null;
     if (quiz.type==="TRYOUT" && tryoutWindowError(quiz, new Date())) return null;
     if (quiz.type==="TRYOUT" && quiz.maxAttempts && await tx.quizAttempt.count({where:{quizId,userId,ranked:true}}) >= quiz.maxAttempts) return null;
     if (!quiz.quizQuestions.length || quiz.quizQuestions.length > 500 || quiz.quizQuestions.some(r=>r.question.status!=="PUBLISHED")) return null;
@@ -320,7 +319,7 @@ export async function updateQuestionAction(formData: FormData) {
   await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM questions WHERE id=${questionId}::uuid FOR UPDATE`;
     if (teacher && !await tx.question.findFirst({where:{id:questionId,createdById:admin.id,status:{not:"PUBLISHED"}}})) fail("Kamu hanya dapat mengubah soal sendiri yang belum terbit.");
-    await tx.question.update({ where: { id: questionId }, data: { imageUrl:input.imageUrl || null, curriculum:input.curriculum || null, semester:input.semester ? Number(input.semester):null, code: input.code, content: input.content, subjectId: input.subjectId, topicId: input.topicId || null, educationLevelId: input.educationLevelId, classId: input.classId || null, correctAnswer: input.correctAnswer, explanation: input.explanation, difficulty: input.difficulty, status: teacher ? "REVIEW" : input.status as QuestionStatus } });
+    await tx.question.update({ where: { id: questionId }, data: { imageUrl:input.imageUrl || null, curriculum:input.curriculum || null, semester:input.semester ? Number(input.semester):null, code: input.code, content: input.content, subjectId: input.subjectId, topicId: input.topicId || null, educationLevelId: input.educationLevelId, classId: input.classId || null, correctAnswer: input.correctAnswer, explanation: input.explanation, difficulty: input.difficulty, status: teacher ? "REVIEW" : input.status as QuestionStatus, reviewNote: teacher || input.status==="PUBLISHED" ? null : undefined } });
     await tx.questionOption.deleteMany({ where: { questionId } });
     await tx.questionOption.createMany({ data: ["A", "B", "C", "D"].map((label) => ({ questionId, label, content: input[`option${label}` as "optionA" | "optionB" | "optionC" | "optionD"], isCorrect: label === input.correctAnswer, sortOrder: label.charCodeAt(0) - 64 })) });
   });
@@ -364,7 +363,6 @@ const quizSchema = z.object({
   startsAt: z.string().optional(),
   endsAt: z.string().optional(),
   maxAttempts: z.string().optional(),
-  premium: z.literal("on").optional(),
   questionIds: z.array(z.string().uuid()).min(1, "Pilih minimal satu soal.").max(500),
 });
 
@@ -382,7 +380,6 @@ export async function saveQuizAction(formData: FormData) {
   const endsAt=input.type==="TRYOUT"?parseWibDate(input.endsAt):null;
   const maxAttempts=input.type==="TRYOUT"&&input.maxAttempts?Number(input.maxAttempts):null;
   if ((input.startsAt&&input.type==="TRYOUT"&&!startsAt)||(input.endsAt&&input.type==="TRYOUT"&&!endsAt)||(startsAt&&endsAt&&startsAt>=endsAt)||(maxAttempts!==null&&(!Number.isInteger(maxAttempts)||maxAttempts<1||maxAttempts>100))) fail("Jadwal atau batas percobaan tidak valid.");
-  if(teacher&&input.premium)fail("Paket premium hanya dapat diatur admin.");
   const subject = await prisma.subject.findUnique({ where: { id: input.subjectId }, select: { id: true } });
   if (!subject) fail("Mata pelajaran tidak ditemukan.");
   if (input.topicId) {
@@ -393,12 +390,12 @@ export async function saveQuizAction(formData: FormData) {
   if (duplicateSlug && duplicateSlug.id !== input.id) fail("Slug paket sudah digunakan.");
   const questions = await prisma.question.findMany({ where: { id: { in: input.questionIds }, status: "PUBLISHED", subjectId:input.subjectId, ...(input.topicId ? {topicId:input.topicId}: {}) }, select: { id: true } });
   if (questions.length !== input.questionIds.length) fail("Semua soal paket harus berstatus Published.");
-  const data = { title: input.title, slug: input.slug, description: input.description || null, subjectId: input.subjectId, topicId: input.topicId || null, durationMinutes: input.durationMinutes, passingScore: input.passingScore, status: teacher ? "DRAFT" as const : input.status as "DRAFT" | "PUBLISHED", type:input.type,startsAt,endsAt,maxAttempts,premium:!teacher&&input.premium==="on", curriculum:input.curriculum || null, semester:input.semester ? Number(input.semester):null, createdById: admin.id };
+  const data = { title: input.title, slug: input.slug, description: input.description || null, subjectId: input.subjectId, topicId: input.topicId || null, durationMinutes: input.durationMinutes, passingScore: input.passingScore, status: teacher ? "DRAFT" as const : input.status as "DRAFT" | "PUBLISHED", type:input.type,startsAt,endsAt,maxAttempts,premium:false, curriculum:input.curriculum || null, semester:input.semester ? Number(input.semester):null, createdById: admin.id };
   const quiz = await prisma.$transaction(async tx=>{
     if(input.id) {
       await tx.$queryRaw`SELECT id FROM quizzes WHERE id=${input.id}::uuid FOR UPDATE`;
       const previous=await tx.quiz.findUnique({where:{id:input.id}});
-      if(!previous||(teacher&&(previous.createdById!==admin.id||previous.status!=="DRAFT"||previous.premium)))fail("Paket tidak dapat diubah.");
+      if(!previous||(teacher&&(previous.createdById!==admin.id||previous.status!=="DRAFT")))fail("Paket tidak dapat diubah.");
       if(await tx.quizAttempt.count({where:{quizId:input.id}}))fail("Paket yang sudah dikerjakan tidak dapat diubah. Buat paket baru agar ranking dan jadwal tetap konsisten.");
       // preserve original author
       data.createdById=previous!.createdById??admin.id;

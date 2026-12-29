@@ -10,7 +10,7 @@ const primaryLinks = [
   { label: "Bank Soal", href: "/bank-soal" },
   { label: "Tryout", href: "/tryout" },
   { label: "Jenjang", href: "/jenjang" },
-  { label: "Tentang Kami", href: "/tentang" },
+  { label: "Materi", href: "/materi" },
 ];
 
 export async function SiteHeader() {
@@ -49,7 +49,7 @@ export async function SiteFooter() {
         <div>
           <strong className="text-white">Platform</strong>
           <ul className="mt-3 space-y-2 text-slate-300">
-            {[["Bank Soal", "/bank-soal"], ["Tryout", "/tryout"], ["Jenjang Pendidikan", "/jenjang"]].map(([label, href]) => (
+            {[["Bank Soal", "/bank-soal"], ["Materi", "/materi"], ["Tryout", "/tryout"], ["Jenjang Pendidikan", "/jenjang"]].map(([label, href]) => (
               <li key={href}><Link className="inline-block transition duration-200 hover:translate-x-1 hover:text-white" href={href}>{label}</Link></li>
             ))}
           </ul>

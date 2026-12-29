@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Prisma } from "@prisma/client";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 
 
@@ -8,7 +9,10 @@ const difficultyStyle: Record<number, string> = { 1: "bg-emerald-50 text-emerald
 const difficulties = [[1, "Mudah"], [2, "Sedang"], [3, "Sulit"]] as const;
 
 export default async function QuestionBankPage({ searchParams }: { searchParams: Promise<{ q?: string; level?: string; class?: string; subject?: string; topic?: string; semester?: string; difficulty?: string | string[]; page?: string }> }) {
-  const params = await searchParams;
+  const raw = await searchParams;
+  const uuid = (value:unknown) => z.string().uuid().safeParse(value).success ? String(value) : undefined;
+  const params = { ...raw, q: typeof raw.q === "string" ? raw.q.trim().slice(0,100) : undefined,
+    level: uuid(raw.level), class: uuid(raw.class), subject: uuid(raw.subject), topic: uuid(raw.topic) };
   const rawPage=Number(params.page??1);
   const page=Number.isSafeInteger(rawPage)&&rawPage>0?Math.min(rawPage,10000):1;
   const limit = 8;
@@ -26,14 +30,14 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
       },
     } : {}),
     ...(["1","2"].includes(params.semester??"") ? {semester:Number(params.semester)} : {}),
-    ...(params.q ? { OR: [{ title: { contains: params.q, mode: "insensitive" } }, { description: { contains: params.q, mode: "insensitive" } }, { subject: { name: { contains: params.q, mode: "insensitive" } } }] } : {}),
+    ...(params.q ? { OR: [{ title: { contains: params.q, mode: "insensitive" } }, { description: { contains: params.q, mode: "insensitive" } }, { subject: { name: { contains: params.q, mode: "insensitive" } } }, {topic:{name:{contains:params.q,mode:"insensitive"}}}] } : {}),
     ...(selectedDifficulty.length ? { quizQuestions: { none:{question:{status:{not:"PUBLISHED"}}}, some: { question: { difficulty: { in: selectedDifficulty } } } } } : {}),
   };
   const [levels, classes, subjects, topics, quizzes, total] = await Promise.all([
     prisma.educationLevel.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.class.findMany({ orderBy: [{ educationLevel: { sortOrder: "asc" } }, { sortOrder: "asc" }], include: { educationLevel: true } }),
-    prisma.subject.findMany({ orderBy: { name: "asc" } }),
-    prisma.topic.findMany({ where: params.topic ? { id: params.topic } : undefined, select: { id: true, name: true } }),
+    prisma.subject.findMany({ orderBy: { name: "asc" }, include:{educationLevel:true,class:true} }),
+    prisma.topic.findMany({ where: params.subject ? {subjectId:params.subject} : undefined, select: { id: true, name: true, subject:{select:{name:true,educationLevel:{select:{name:true}},class:{select:{name:true}}}} }, orderBy:{name:"asc"},take:1000 }),
     prisma.quiz.findMany({
       where,
       include: {
@@ -75,10 +79,10 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
         <form action="/bank-soal" className="mi-workspace-card p-5">
           <div className="flex items-center justify-between"><h2 className="font-semibold text-slate-800">Filter soal</h2><Link href="/bank-soal" className="btn btn-outline-secondary btn-sm">Reset</Link></div>
           {params.q && <input type="hidden" name="q" value={params.q} />}
-          {params.topic && <input type="hidden" name="topic" value={params.topic} />}
           <label className="mt-5 block text-sm font-medium text-slate-700">Jenjang pendidikan<select name="level" defaultValue={params.level} className="form-select mt-2 w-full"><option value="">Semua jenjang</option>{levels.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
           <label className="mt-4 block text-sm font-medium text-slate-700">Kelas<select name="class" defaultValue={params.class} className="form-select mt-2 w-full"><option value="">Semua kelas</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.educationLevel.name} · {item.name}</option>)}</select></label>
-          <label className="mt-4 block text-sm font-medium text-slate-700">Mata pelajaran<select name="subject" defaultValue={params.subject} className="form-select mt-2 w-full"><option value="">Semua pelajaran</option>{subjects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <label className="mt-4 block text-sm font-medium text-slate-700">Mata pelajaran<select name="subject" defaultValue={params.subject} className="form-select mt-2 w-full"><option value="">Semua pelajaran</option>{subjects.map((item) => <option key={item.id} value={item.id}>{item.educationLevel.name} · {item.class?.name??"Umum"} · {item.name}</option>)}</select></label>
+          <label className="mt-4 block text-sm font-medium text-slate-700">Topik<select name="topic" defaultValue={params.topic??""} className="form-select mt-2 w-full"><option value="">Semua topik</option>{topics.map(t=><option value={t.id} key={t.id}>{t.subject.educationLevel.name} · {t.subject.class?.name??"Umum"} · {t.name}</option>)}</select></label>
           <label className="mt-4 block text-sm font-medium text-slate-700">Semester<select name="semester" defaultValue={params.semester} className="form-select mt-2 w-full"><option value="">Semua semester</option><option value="1">Semester 1</option><option value="2">Semester 2</option></select></label>
           <div className="mt-5"><p className="text-sm font-medium text-slate-700">Tingkat kesulitan</p><div className="mt-3 space-y-2 text-sm text-slate-500">{difficulties.map(([value, label]) => <label className="flex items-center gap-2" key={value}><input className="form-check-input mt-0" type="checkbox" name="difficulty" value={value} defaultChecked={selectedDifficulty.includes(value)} />{label}</label>)}</div></div>
           <button className="btn btn-primary mt-6 w-full" type="submit">Terapkan Filter</button>
@@ -89,7 +93,6 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
           {params.level && <input type="hidden" name="level" value={params.level} />}
           {params.class && <input type="hidden" name="class" value={params.class} />}
           {params.subject && <input type="hidden" name="subject" value={params.subject} />}
-          {params.topic && <input type="hidden" name="topic" value={params.topic} />}
           {params.semester && <input type="hidden" name="semester" value={params.semester} />}
           {selectedDifficulty.map((value) => <input key={value} type="hidden" name="difficulty" value={value} />)}
           <input name="q" defaultValue={params.q} aria-label="Cari paket soal" placeholder="Cari materi, mata pelajaran, atau paket soal..." className="form-control min-w-0 w-full" />
@@ -104,7 +107,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
               <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><span className="grid size-12 shrink-0 place-items-center rounded-xl bg-teal-100 text-lg text-teal-800"><i aria-hidden="true" className="fa-solid fa-book-open" /></span><span className="min-w-0 break-words text-xs font-semibold text-slate-600">{quiz.subject.name} · {quiz.subject.class?.name ?? quiz.subject.educationLevel.name}</span></div><span className={`shrink-0 rounded px-2 py-1 text-xs font-semibold ${difficultyStyle[difficulty]}`}>{difficultyLabel[difficulty]}</span></div>
               <h2 className="mt-5 text-lg font-bold text-slate-800">{quiz.title}</h2>
               <p className="mt-2 min-h-10 text-sm leading-5 text-slate-500">{quiz.description ?? "Latihan terarah untuk menguatkan konsep dan strategi."}</p>
-              <p className="mt-5 text-sm text-slate-600">{quiz._count.quizQuestions} soal · {quiz.type==="TRYOUT"?`${quiz.durationMinutes} menit`:"Tanpa batas waktu"}{quiz.premium?" · Premium":""}</p>
+              <p className="mt-5 text-sm text-slate-600">{quiz._count.quizQuestions} soal · {quiz.type==="TRYOUT"?`${quiz.durationMinutes} menit`:"Tanpa batas waktu"} · Gratis</p>
               <div className="mt-auto pt-5"><Link href={`/latihan/${quiz.slug}`} className="btn btn-outline-primary w-full">Mulai latihan <i className="fa-solid fa-arrow-right ml-2" aria-hidden="true"/></Link></div>
             </article>;
           }) : <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 md:col-span-2">Belum ada paket latihan yang cocok. Coba atur ulang filter.</div>}

@@ -9,6 +9,7 @@ import { logoutAction } from "@/app/actions";
 const studentNavigation = [
   ["Dashboard", "/dashboard", "fa-solid fa-chart-line"],
   ["Bank Soal", "/bank-soal", "fa-solid fa-book-open"],
+  ["Materi", "/materi", "fa-solid fa-book"],
   ["Tryout", "/tryout", "fa-solid fa-stopwatch"],
   ["Hasil Latihan", "/hasil", "fa-solid fa-square-poll-vertical"],
   ["Perkembangan", "/perkembangan", "fa-solid fa-chart-simple"],
@@ -19,6 +20,7 @@ const studentNavigation = [
 const teacherNavigation = [
   ["Dashboard", "/guru", "fa-solid fa-chart-line"],
   ["Manajemen Soal", "/guru/soal", "fa-solid fa-book-open"],
+  ["Materi", "/guru/materi", "fa-solid fa-book"],
   ["Paket Latihan", "/guru/paket", "fa-solid fa-layer-group"],
   ["Siswa Bimbingan", "/guru/siswa", "fa-solid fa-users"],
   ["Profil", "/profil", "fa-regular fa-user"],
@@ -70,7 +72,7 @@ export function AppShell({ signedIn,role,header, footer, children }: { signedIn:
   const isAdmin = pathname.startsWith("/admin");
   const isTeacher = role === "TEACHER";
   const hasTeacherSidebar = signedIn && isTeacher && (pathname === "/guru" || pathname.startsWith("/guru/") || pathname === "/profil");
-  const hasSidebar = signedIn && !isTeacher && ["/dashboard", "/bank-soal", "/tryout", "/hasil", "/favorit","/profil","/perkembangan"].some((route) => pathname.startsWith(route));
+  const hasSidebar = signedIn && role === "STUDENT" && ["/dashboard", "/bank-soal", "/materi", "/tryout", "/hasil", "/favorit","/profil","/perkembangan"].some((route) => pathname.startsWith(route));
   if (isQuiz || isAdmin) return <main className="min-h-screen bg-white">{children}</main>;
   if (hasSidebar || hasTeacherSidebar) return <div className="mi-workspace min-h-screen lg:flex"><WorkspaceSidebar pathname={pathname} teacher={isTeacher} /><main className="workspace-main min-w-0 flex-1">{children}</main></div>;
   return <><div>{header}</div><main>{children}</main><div>{footer}</div></>;

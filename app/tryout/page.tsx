@@ -21,7 +21,7 @@ export default async function TryoutPage() {
               Tryout dan simulasi ujian
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-teal-100 sm:text-base sm:leading-7">
-              Latihan dengan paket tryout pilihan dan ukur kesiapanmu sebelum hari ujian.
+              Ikuti paket tryout gratis dan ukur kesiapanmu sebelum hari ujian.
             </p>
             <Link
               href="#daftar-tryout"
