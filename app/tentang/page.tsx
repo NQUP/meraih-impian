@@ -4,7 +4,7 @@ export default function AboutPage() {
   return <div>
     <section className="bg-white px-5 py-16 md:py-24">
       <div className="mx-auto max-w-4xl">
-        <p className="text-sm font-semibold uppercase tracking-wide text-blue-600">Tentang Meraih Impian</p>
+        <p className="text-sm font-semibold uppercase tracking-wide text-teal-700">Tentang Meraih Impian</p>
         <h1 className="mt-4 max-w-3xl text-4xl font-bold leading-tight tracking-tight text-slate-900 md:text-5xl">Belajar lebih terarah, selangkah demi selangkah.</h1>
         <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-600">Meraih Impian membantu pelajar menemukan latihan yang sesuai, memahami pembahasan, dan melihat perkembangan belajarnya dalam satu ruang.</p>
         <div className="mt-8 flex flex-wrap gap-3">
@@ -15,15 +15,15 @@ export default function AboutPage() {
     </section>
     <section className="px-5 py-14">
       <div className="mx-auto grid max-w-4xl gap-5 md:grid-cols-3">
-        <article className="rounded-lg border border-slate-200 bg-white p-6 transition duration-300 hover:border-blue-200">
+        <article className="rounded-lg border border-slate-200 bg-white p-6 transition duration-300 hover:border-teal-200">
           <h2 className="font-semibold text-slate-900">Latihan yang terarah</h2>
           <p className="mt-3 text-sm leading-6 text-slate-600">Jelajahi materi dan paket latihan berdasarkan jenjang serta mata pelajaran.</p>
         </article>
-        <article className="rounded-lg border border-slate-200 bg-white p-6 transition duration-300 hover:border-blue-200 [animation-delay:100ms]">
+        <article className="rounded-lg border border-slate-200 bg-white p-6 transition duration-300 hover:border-teal-200 [animation-delay:100ms]">
           <h2 className="font-semibold text-slate-900">Pahami pembahasan</h2>
           <p className="mt-3 text-sm leading-6 text-slate-600">Gunakan pembahasan untuk belajar dari setiap jawaban, bukan sekadar melihat nilai.</p>
         </article>
-        <article className="rounded-lg border border-slate-200 bg-white p-6 transition duration-300 hover:border-blue-200 [animation-delay:200ms]">
+        <article className="rounded-lg border border-slate-200 bg-white p-6 transition duration-300 hover:border-teal-200 [animation-delay:200ms]">
           <h2 className="font-semibold text-slate-900">Progres yang terlihat</h2>
           <p className="mt-3 text-sm leading-6 text-slate-600">Pantau hasil latihan untuk mengetahui materi yang sudah dikuasai dan perlu dipelajari lagi.</p>
         </article>

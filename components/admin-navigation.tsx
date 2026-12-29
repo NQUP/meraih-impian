@@ -40,7 +40,7 @@ export function AdminNavigation() {
           <i aria-hidden="true" className={`text-lg ${isMobileMenuOpen ? "fa-solid fa-xmark" : "fa-solid fa-bars"}`} />
         </button>
       </div>
-      <p className="mt-8 hidden px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 lg:block">Administrasi</p>
+      <p className="mt-8 hidden px-3 text-xs font-semibold text-slate-500 lg:block">Administrasi</p>
       <nav
         className={`${isMobileMenuOpen ? "flex" : "hidden"} mt-3 flex-col gap-1 lg:flex`}
         id="admin-navigation"
@@ -60,7 +60,7 @@ export function AdminNavigation() {
               href={href}
               key={label}
               onClick={() => setIsMobileMenuOpen(false)}
-              className={`admin-nav-link flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${active ? "active bg-blue-50 text-blue-700" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
+              className={`admin-nav-link flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${active ? "active bg-teal-50 text-teal-800" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
             >
               <i aria-hidden="true" className={`admin-nav-icon ${icon}`} />
               {label}

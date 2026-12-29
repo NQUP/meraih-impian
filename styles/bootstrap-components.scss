@@ -1,6 +1,9 @@
 /*! Bootstrap components v5.3.8 | Copyright 2011-2025 The Bootstrap Authors | MIT License (https://github.com/twbs/bootstrap/blob/v5.3.8/LICENSE) */
 // Compile only official Bootstrap components. Tailwind owns spacing/layout utilities.
 @import "bootstrap/scss/functions";
+// Meraih Impian brand palette, using Bootstrap’s supported theme variables.
+$primary: #176c73;
+$link-color: $primary;
 @import "bootstrap/scss/variables";
 @import "bootstrap/scss/variables-dark";
 @import "bootstrap/scss/maps";

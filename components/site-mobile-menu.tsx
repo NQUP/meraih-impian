@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 
 type SiteLink = { href: string; label: string };
 
@@ -17,9 +18,10 @@ export function SiteMobileMenu({
   showSignup: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const pathname=usePathname();
 
   return (
-    <div className="relative md:hidden">
+    <div className="relative lg:hidden">
       <button
         aria-controls="site-mobile-navigation"
         aria-expanded={isOpen}
@@ -37,7 +39,8 @@ export function SiteMobileMenu({
         <nav aria-label="Navigasi utama" className="grid gap-1 p-2">
           {links.map(({ href, label }) => (
             <Link
-              className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-blue-50 hover:text-blue-700"
+              className={`rounded-lg px-3 py-2.5 text-sm font-medium ${(href==="/" ? pathname==="/" : pathname===href||pathname.startsWith(href+"/"))?"bg-teal-50 text-teal-800":"text-slate-600 hover:bg-teal-50"}`}
+              aria-current={(href==="/" ? pathname==="/" : pathname===href||pathname.startsWith(href+"/"))?"page":undefined}
               href={href}
               key={href}
               onClick={() => setIsOpen(false)}

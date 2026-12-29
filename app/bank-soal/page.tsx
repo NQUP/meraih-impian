@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 
 
 const difficultyLabel: Record<number, string> = { 1: "Mudah", 2: "Sedang", 3: "Sulit" };
-const difficultyStyle: Record<number, string> = { 1: "bg-emerald-50 text-emerald-600", 2: "bg-blue-50 text-blue-600", 3: "bg-rose-50 text-rose-600" };
+const difficultyStyle: Record<number, string> = { 1: "bg-emerald-50 text-emerald-600", 2: "bg-teal-50 text-teal-700", 3: "bg-rose-50 text-rose-600" };
 const difficulties = [[1, "Mudah"], [2, "Sedang"], [3, "Sulit"]] as const;
 
 export default async function QuestionBankPage({ searchParams }: { searchParams: Promise<{ q?: string; level?: string; class?: string; subject?: string; topic?: string; semester?: string; difficulty?: string | string[]; page?: string }> }) {
@@ -65,20 +65,22 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
     return `/bank-soal?${query}`;
   };
 
-  return <div className="mx-auto w-full max-w-7xl px-5 py-8 lg:px-10">
-    <p className="text-xs text-slate-400">Ruang belajar / Bank Soal</p>
-    <div className="mt-5"><h1 className="text-3xl font-bold tracking-tight text-slate-900">Bank soal</h1><p className="mt-2 text-sm text-slate-500">Temukan latihan yang sesuai dengan tujuan belajarmu.</p></div>
-    <div className="mt-8 grid min-w-0 gap-7 lg:grid-cols-[220px_minmax(0,1fr)]">
+  return <div className="site-container py-7 lg:py-9">
+    <section className="mi-catalog-heading flex flex-wrap items-center justify-between gap-5">
+      <div><h1 className="text-3xl font-bold tracking-tight text-slate-900">Bank soal</h1><p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">Temukan latihan sesuai jenjang, kelas, mata pelajaran, dan tingkat kesulitan.</p></div>
+      <div className="flex items-center gap-3 rounded-xl bg-white p-3"><span className="grid size-11 place-items-center rounded-xl bg-teal-100 text-teal-800"><i className="fa-solid fa-book-open" aria-hidden="true"/></span><div><strong className="block text-xl font-bold tabular-nums">{total}</strong><span className="text-xs text-slate-600">Paket ditemukan</span></div></div>
+    </section>
+    <div className="mt-8 grid min-w-0 gap-5 lg:grid-cols-[245px_minmax(0,1fr)]">
       <aside className="min-w-0">
-        <form action="/bank-soal" className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between"><h2 className="font-semibold text-slate-800">Filter soal</h2><Link href="/bank-soal" className="text-xs font-semibold text-blue-600">Reset</Link></div>
+        <form action="/bank-soal" className="mi-workspace-card p-5">
+          <div className="flex items-center justify-between"><h2 className="font-semibold text-slate-800">Filter soal</h2><Link href="/bank-soal" className="btn btn-outline-secondary btn-sm">Reset</Link></div>
           {params.q && <input type="hidden" name="q" value={params.q} />}
           {params.topic && <input type="hidden" name="topic" value={params.topic} />}
-          <label className="mt-5 block text-xs font-medium text-slate-600">Jenjang pendidikan<select name="level" defaultValue={params.level} className="form-select mt-2 w-full"><option value="">Semua jenjang</option>{levels.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-          <label className="mt-4 block text-xs font-medium text-slate-600">Kelas<select name="class" defaultValue={params.class} className="form-select mt-2 w-full"><option value="">Semua kelas</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.educationLevel.name} · {item.name}</option>)}</select></label>
-          <label className="mt-4 block text-xs font-medium text-slate-600">Mata pelajaran<select name="subject" defaultValue={params.subject} className="form-select mt-2 w-full"><option value="">Semua pelajaran</option>{subjects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-          <label className="mt-4 block text-xs font-medium text-slate-600">Semester<select name="semester" defaultValue={params.semester} className="form-select mt-2 w-full"><option value="">Semua semester</option><option value="1">Semester 1</option><option value="2">Semester 2</option></select></label>
-          <div className="mt-5"><p className="text-xs font-medium text-slate-600">Tingkat kesulitan</p><div className="mt-3 space-y-2 text-sm text-slate-500">{difficulties.map(([value, label]) => <label className="flex items-center gap-2" key={value}><input className="size-4 accent-blue-600" type="checkbox" name="difficulty" value={value} defaultChecked={selectedDifficulty.includes(value)} />{label}</label>)}</div></div>
+          <label className="mt-5 block text-sm font-medium text-slate-700">Jenjang pendidikan<select name="level" defaultValue={params.level} className="form-select mt-2 w-full"><option value="">Semua jenjang</option>{levels.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <label className="mt-4 block text-sm font-medium text-slate-700">Kelas<select name="class" defaultValue={params.class} className="form-select mt-2 w-full"><option value="">Semua kelas</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.educationLevel.name} · {item.name}</option>)}</select></label>
+          <label className="mt-4 block text-sm font-medium text-slate-700">Mata pelajaran<select name="subject" defaultValue={params.subject} className="form-select mt-2 w-full"><option value="">Semua pelajaran</option>{subjects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <label className="mt-4 block text-sm font-medium text-slate-700">Semester<select name="semester" defaultValue={params.semester} className="form-select mt-2 w-full"><option value="">Semua semester</option><option value="1">Semester 1</option><option value="2">Semester 2</option></select></label>
+          <div className="mt-5"><p className="text-sm font-medium text-slate-700">Tingkat kesulitan</p><div className="mt-3 space-y-2 text-sm text-slate-500">{difficulties.map(([value, label]) => <label className="flex items-center gap-2" key={value}><input className="form-check-input mt-0" type="checkbox" name="difficulty" value={value} defaultChecked={selectedDifficulty.includes(value)} />{label}</label>)}</div></div>
           <button className="btn btn-primary mt-6 w-full" type="submit">Terapkan Filter</button>
         </form>
       </aside>
@@ -90,27 +92,27 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
           {params.topic && <input type="hidden" name="topic" value={params.topic} />}
           {params.semester && <input type="hidden" name="semester" value={params.semester} />}
           {selectedDifficulty.map((value) => <input key={value} type="hidden" name="difficulty" value={value} />)}
-          <input name="q" defaultValue={params.q} placeholder="Cari materi, mata pelajaran, atau paket soal..." className="form-control min-w-0 w-full" />
+          <input name="q" defaultValue={params.q} aria-label="Cari paket soal" placeholder="Cari materi, mata pelajaran, atau paket soal..." className="form-control min-w-0 w-full" />
           <button className="btn btn-primary w-full sm:w-auto" type="submit">Cari Soal</button>
-          <Link href="/favorit" className="btn btn-outline-secondary whitespace-nowrap"><i aria-hidden="true" className="fa-regular fa-heart" />Favorit Saya</Link>
+          <Link href="/favorit" className="btn btn-outline-secondary whitespace-nowrap"><i aria-hidden="true" className="fa-regular fa-heart mr-2" />Favorit Saya</Link>
         </form>
-        <div className="mt-7 flex flex-wrap items-center gap-2"><strong className="mr-3 text-sm text-slate-700">{total} paket latihan ditemukan</strong>{active.map((label) => <span className="rounded-md bg-blue-50 px-3 py-1.5 text-xs text-blue-600" key={label}>{label}</span>)}</div>
+        <div className="mt-7 flex flex-wrap items-center gap-2"><strong className="mr-3 text-sm text-slate-700">{total} paket latihan ditemukan</strong>{active.map((label) => <span className="rounded-md bg-teal-50 px-3 py-1.5 text-xs text-teal-700" key={label}>{label}</span>)}</div>
         <div className="mt-6 grid min-w-0 gap-4 md:grid-cols-2">
           {quizzes.length ? quizzes.map((quiz) => {
             const difficulty = quiz.quizQuestions[0]?.question.difficulty ?? 2;
-            return <article className="min-w-0 rounded-lg border border-slate-200 bg-white p-5" key={quiz.id}>
-              <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 font-bold text-blue-600"><i aria-hidden="true" className="fa-solid fa-book-open" /></span><span className="min-w-0 break-words text-[10px] font-bold uppercase tracking-wide text-slate-400">{quiz.subject.name} · {quiz.subject.class?.name ?? quiz.subject.educationLevel.name}</span></div><span className={`shrink-0 rounded px-2 py-1 text-[10px] font-semibold ${difficultyStyle[difficulty]}`}>{difficultyLabel[difficulty]}</span></div>
+            return <article className="mi-course-card flex min-w-0 flex-col p-5" key={quiz.id}>
+              <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><span className="grid size-12 shrink-0 place-items-center rounded-xl bg-teal-100 text-lg text-teal-800"><i aria-hidden="true" className="fa-solid fa-book-open" /></span><span className="min-w-0 break-words text-xs font-semibold text-slate-600">{quiz.subject.name} · {quiz.subject.class?.name ?? quiz.subject.educationLevel.name}</span></div><span className={`shrink-0 rounded px-2 py-1 text-xs font-semibold ${difficultyStyle[difficulty]}`}>{difficultyLabel[difficulty]}</span></div>
               <h2 className="mt-5 text-lg font-bold text-slate-800">{quiz.title}</h2>
               <p className="mt-2 min-h-10 text-sm leading-5 text-slate-500">{quiz.description ?? "Latihan terarah untuk menguatkan konsep dan strategi."}</p>
-              <p className="mt-5 text-xs text-slate-400">{quiz._count.quizQuestions} soal · {quiz.type==="TRYOUT"?`${quiz.durationMinutes} menit`:"Tanpa batas waktu"}{quiz.premium?" · Premium":""}</p>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><Link href={`/latihan/${quiz.slug}`} className="text-sm font-semibold text-blue-600">Mulai Latihan <span aria-hidden="true">→</span></Link></div>
+              <p className="mt-5 text-sm text-slate-600">{quiz._count.quizQuestions} soal · {quiz.type==="TRYOUT"?`${quiz.durationMinutes} menit`:"Tanpa batas waktu"}{quiz.premium?" · Premium":""}</p>
+              <div className="mt-auto pt-5"><Link href={`/latihan/${quiz.slug}`} className="btn btn-outline-primary w-full">Mulai latihan <i className="fa-solid fa-arrow-right ml-2" aria-hidden="true"/></Link></div>
             </article>;
           }) : <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 md:col-span-2">Belum ada paket latihan yang cocok. Coba atur ulang filter.</div>}
         </div>
         <nav className="mt-8 flex items-center justify-center gap-2 text-sm" aria-label="Halaman bank soal">
-          {page > 1 && <Link aria-label="Halaman sebelumnya" href={pageHref(page - 1)} className="rounded-lg px-3 py-2 text-slate-500 hover:bg-white">←</Link>}
-          {Array.from({ length: totalPages }, (_, index) => index + 1).slice(0, 5).map((number) => <Link href={pageHref(number)} key={number} aria-current={number === page ? "page" : undefined} className={`grid size-9 place-items-center rounded-lg ${number === page ? "bg-blue-600 text-white" : "text-slate-500 hover:bg-white"}`}>{number}</Link>)}
-          {page < totalPages && <Link aria-label="Halaman selanjutnya" href={pageHref(page + 1)} className="rounded-lg px-3 py-2 text-slate-500 hover:bg-white">→</Link>}
+          {page > 1 && <Link aria-label="Halaman sebelumnya" href={pageHref(page - 1)} className="btn btn-outline-secondary btn-sm">←</Link>}
+          {Array.from({ length: totalPages }, (_, index) => index + 1).slice(0, 5).map((number) => <Link href={pageHref(number)} key={number} aria-current={number === page ? "page" : undefined} className={`btn btn-sm ${number === page ? "btn-primary" : "btn-outline-secondary"}`}>{number}</Link>)}
+          {page < totalPages && <Link aria-label="Halaman selanjutnya" href={pageHref(page + 1)} className="btn btn-outline-secondary btn-sm">→</Link>}
         </nav>
       </section>
     </div>

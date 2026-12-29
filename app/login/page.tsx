@@ -1,29 +1,28 @@
-import { BrandLockup } from "@/components/brand-logo";
+import { AuthLayout } from "@/components/auth-layout";
+import { BrandLogo } from "@/components/brand-logo";
 import Link from "next/link";
 import { loginAction } from "@/app/actions";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
-  return <section className="flex min-h-[65vh] items-center justify-center bg-slate-50 px-5 py-12">
-    <div className="relative w-full max-w-md rounded-lg border border-slate-200 bg-white p-6  sm:p-8">
-      <Link href="/" className="mb-5 flex w-fit"><BrandLockup /></Link>
-      <p className="text-sm font-semibold text-blue-600">Selamat datang kembali</p>
-      <h1 className="mt-2 text-2xl font-semibold text-slate-900">Masuk ke akun</h1>
-      <p className="mt-3 text-sm leading-6 text-slate-500">Lanjutkan latihan dan pantau perkembanganmu.</p>
+  return <AuthLayout>
+      <Link href="/" className="mb-5 flex w-fit"><BrandLogo /></Link>
+      
+      <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Masuk ke akun</h1>
+      <p className="mt-3 text-sm leading-6 text-slate-500">Masukkan email dan kata sandi untuk melanjutkan.</p>
       {error && <p className="alert alert-danger mt-4 text-sm" role="alert">{error}</p>}
-      <form className="mt-7 space-y-5" action={loginAction}>
+      <form className="mt-6 space-y-5" action={loginAction}>
         <div className="space-y-2">
           <label className="block text-sm font-medium text-slate-700" htmlFor="email">Email</label>
-          <input className="form-control w-full" id="email" type="email" name="email" placeholder="nama@email.com" autoComplete="email" required />
+          <input className="form-control form-control-lg w-full" id="email" type="email" name="email" placeholder="nama@email.com" autoComplete="email" required />
         </div>
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-slate-700" htmlFor="password">Kata sandi</label>
-          <input className="form-control w-full" id="password" type="password" name="password" placeholder="Kata sandi" autoComplete="current-password" required />
+          <div className="flex items-center justify-between gap-3"><label className="block text-sm font-medium text-slate-700" htmlFor="password">Kata sandi</label><Link href="/lupa-password" className="text-sm font-semibold text-teal-800">Lupa kata sandi?</Link></div>
+          <input className="form-control form-control-lg w-full" id="password" type="password" name="password" placeholder="Kata sandi" autoComplete="current-password" required />
         </div>
-        <button className="btn btn-primary w-full" type="submit">Masuk</button>
-      <Link href="/lupa-password" className="mt-2 block text-sm font-semibold text-blue-700">Lupa kata sandi?</Link></form>
-      <p className="mt-6 text-center text-sm text-slate-500">Belum punya akun? <Link className="font-semibold text-blue-600 hover:text-blue-700" href="/registrasi">Daftar sebagai siswa</Link>.</p>
-    </div>
-  </section>;
+        <button className="btn btn-primary btn-lg w-full" type="submit">Masuk</button>
+      </form>
+      <p className="mt-6 text-center text-sm text-slate-500">Belum punya akun? <Link className="font-semibold text-teal-700 hover:text-teal-800" href="/registrasi">Daftar sebagai siswa</Link>.</p>
+  </AuthLayout>;
 }
 
