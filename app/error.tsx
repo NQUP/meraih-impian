@@ -1,0 +1,3 @@
+"use client";
+import Link from "next/link";
+export default function ErrorPage({reset,retry}:{error:Error;reset:()=>void;retry?:()=>void}){return <section className="dashboard-page max-w-2xl"><div className="dashboard-panel"><h1 className="text-xl font-bold">Halaman belum bisa dibuka</h1><p className="my-4 text-slate-600">Coba lagi. Jika sedang mengerjakan latihan, masuk kembali melalui dashboard untuk melanjutkan sesi yang tersimpan.</p><div className="flex flex-wrap gap-2"><button className="btn btn-primary" onClick={retry??reset}>Coba lagi</button><Link className="btn btn-outline-secondary" href="/dashboard">Ke dashboard</Link></div></div></section>}

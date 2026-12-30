@@ -80,7 +80,7 @@ export async function startQuizAction(formData: FormData) {
     if (!quiz) return null;
     const student = await tx.user.findUnique({where:{id:userId},select:{role:true,disabledAt:true}});
     if (!student || student.disabledAt || (quiz.type==="TRYOUT"&&student.role!=="STUDENT")) return null;
-    const existing = await tx.quizAttempt.findFirst({where:{userId,quizId,status:"IN_PROGRESS"},orderBy:{createdAt:"desc"}});
+    const existing = await tx.quizAttempt.findFirst({where:{userId,quizId,taskId:null,status:"IN_PROGRESS"},orderBy:{createdAt:"desc"}});
     if (existing) return { id:existing.id, slug:quiz.slug };
     if (quiz.type==="TRYOUT" && tryoutWindowError(quiz, new Date())) return null;
     if (quiz.type==="TRYOUT" && quiz.maxAttempts && await tx.quizAttempt.count({where:{quizId,userId,ranked:true}}) >= quiz.maxAttempts) return null;
@@ -318,10 +318,14 @@ export async function updateQuestionAction(formData: FormData) {
   }
   await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM questions WHERE id=${questionId}::uuid FOR UPDATE`;
-    if (teacher && !await tx.question.findFirst({where:{id:questionId,createdById:admin.id,status:{not:"PUBLISHED"}}})) fail("Kamu hanya dapat mengubah soal sendiri yang belum terbit.");
+    const previous=await tx.question.findUnique({where:{id:questionId},select:{createdById:true,status:true,code:true}});
+    if (!previous||(teacher&&(previous.createdById!==admin.id||previous.status==="PUBLISHED"))) fail("Soal tidak dapat diubah.");
     await tx.question.update({ where: { id: questionId }, data: { imageUrl:input.imageUrl || null, curriculum:input.curriculum || null, semester:input.semester ? Number(input.semester):null, code: input.code, content: input.content, subjectId: input.subjectId, topicId: input.topicId || null, educationLevelId: input.educationLevelId, classId: input.classId || null, correctAnswer: input.correctAnswer, explanation: input.explanation, difficulty: input.difficulty, status: teacher ? "REVIEW" : input.status as QuestionStatus, reviewNote: teacher || input.status==="PUBLISHED" ? null : undefined } });
     await tx.questionOption.deleteMany({ where: { questionId } });
     await tx.questionOption.createMany({ data: ["A", "B", "C", "D"].map((label) => ({ questionId, label, content: input[`option${label}` as "optionA" | "optionB" | "optionC" | "optionD"], isCorrect: label === input.correctAnswer, sortOrder: label.charCodeAt(0) - 64 })) });
+    if(!teacher&&input.status==="PUBLISHED"&&previous?.status!=="PUBLISHED"&&previous?.createdById&&await tx.user.findFirst({where:{id:previous.createdById,role:"TEACHER",disabledAt:null},select:{id:true}})){
+      await tx.notification.create({data:{userId:previous.createdById,title:"Soal diterbitkan",body:input.code+" telah disetujui admin.",href:"/guru/soal"}});
+    }
   });
   await audit(admin.id,"QUESTION_UPDATE",questionId);
   revalidatePath("/admin"); revalidatePath("/bank-soal"); if (teacher) redirect("/guru/soal?message=Soal+berhasil+diajukan+kembali"); adminRedirect("Soal dan pilihan jawaban berhasil diperbarui.");
@@ -447,7 +451,11 @@ export async function updateUserRoleAction(formData: FormData) {
   if (id === admin.id && parsedRole.data !== UserRole.ADMIN) {
     adminUsersRedirect("Akun admin aktif tidak dapat diturunkan perannya.", "error");
   }
-  await prisma.user.update({ where: { id }, data: { role: parsedRole.data } });
+  await prisma.$transaction(async tx=>{
+    await tx.user.update({ where: { id }, data: { role: parsedRole.data } });
+    if(parsedRole.data!=="TEACHER")await tx.teacherAssignment.deleteMany({where:{teacherId:id}});
+    if(parsedRole.data!=="STUDENT")await tx.teacherAssignment.deleteMany({where:{studentId:id}});
+  });
   await prisma.authSession.deleteMany({where:{userId:id}});
   await audit(admin.id,"USER_ROLE",id);
   revalidatePath("/admin");
@@ -515,7 +523,8 @@ export async function updateAdminUserAction(formData: FormData) {
   const passwordHash = data.password ? await bcrypt.hash(data.password, 12) : undefined;
   const prior=await prisma.user.findUniqueOrThrow({where:{id:data.id},select:{email:true}});
   try {
-    const updatedUser = await prisma.user.update({
+    const updatedUser = await prisma.$transaction(async tx=>{
+      const updated=await tx.user.update({
       where: { id: data.id },
       data: {
         name: data.name,
@@ -526,6 +535,10 @@ export async function updateAdminUserAction(formData: FormData) {
         ...(prior.email!==email ? {emailVerifiedAt:null}:{}),
       },
       select: { id: true, name: true, email: true, role: true },
+      });
+      if(data.role!=="TEACHER")await tx.teacherAssignment.deleteMany({where:{teacherId:data.id}});
+      if(data.role!=="STUDENT")await tx.teacherAssignment.deleteMany({where:{studentId:data.id}});
+      return updated;
     });
     await prisma.authSession.deleteMany({where:{userId:updatedUser.id}});
     if(prior.email!==email || passwordHash) await prisma.accountToken.deleteMany({where:{userId:updatedUser.id}});
@@ -563,7 +576,7 @@ export async function retryMistakesAction(formData:FormData){
     const correct=new Set(source.answers.filter(a=>a.isCorrect).map(a=>a.questionId));
     const questions=snapshot.questions.filter(q=>!correct.has(q.id));
     if(!questions.length)return null;
-    const active=await tx.quizAttempt.findFirst({where:{quizId:source.quizId,userId:user.id,status:"IN_PROGRESS"}});
+    const active=await tx.quizAttempt.findFirst({where:{quizId:source.quizId,userId:user.id,taskId:null,status:"IN_PROGRESS"}});
     if(active)return {id:active.id,slug:source.quiz.slug};
     const retry=await tx.quizAttempt.create({data:{userId:user.id,quizId:source.quizId,totalCount:questions.length,snapshot:{...snapshot,title:"Perbaikan · "+snapshot.title.replace(/^Perbaikan · /,""),type:"PRACTICE",questions},answers:{create:questions.map(q=>({questionId:q.id}))}}});
     return {id:retry.id,slug:source.quiz.slug};

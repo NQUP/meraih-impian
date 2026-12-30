@@ -2,6 +2,7 @@ import writeExcelFile from "write-excel-file/node";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { csvCell,questionHeaders } from "@/lib/csv";
+import { reportFilters } from "@/lib/report-filters";
 import { questionTemplateResponse } from "@/lib/question-template";
 export async function GET(request:Request){
  const session=await getSession();
@@ -13,8 +14,8 @@ export async function GET(request:Request){
   const questions=await prisma.question.findMany({orderBy:{code:"asc"},include:{options:true,subject:true,educationLevel:true,class:true,topic:true}});
   rows=[[...questionHeaders,"subject","level","class","topic","status"],...questions.map(q=>[q.code,q.content,...["A","B","C","D"].map(l=>q.options.find(o=>o.label===l)?.content),q.correctAnswer,q.explanation,q.difficulty,q.semester,q.curriculum,q.subject.name,q.educationLevel.name,q.class?.name,q.topic?.name,q.status])];
  }else if(kind==="results"){
-  const attempts=await prisma.quizAttempt.findMany({where:{status:"COMPLETED"},include:{quiz:true,user:{select:{name:true}}},orderBy:{completedAt:"desc"}});
-  rows=[["Nama","Paket","Nilai","Benar","Total","Tanggal"],...attempts.map(a=>[a.user.name,a.quiz.title,a.score,a.correctCount,a.totalCount,a.completedAt?.toISOString()])];
+  const attempts=await prisma.quizAttempt.findMany({where:reportFilters(Object.fromEntries(params)).where,include:{quiz:true,task:{select:{title:true}},user:{select:{name:true}}},orderBy:{completedAt:"desc"}});
+  rows=[["Nama","Paket","Nilai","Benar","Total","Tanggal"],...attempts.map(a=>[a.user.name,a.task?.title??a.quiz.title,a.score,a.correctCount,a.totalCount,a.completedAt?.toISOString()])];
  }else return new Response("Not found",{status:404});
  if(params.get("format")==="xlsx"){
   const data=rows.map((row,i)=>row.map(v=>i===0?{value:String(v??""),fontWeight:"bold" as const}:typeof v==="number"?v:String(v??"")));

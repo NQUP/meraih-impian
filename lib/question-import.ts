@@ -3,6 +3,7 @@ import { readRows } from "@/lib/workbook";
 import { prisma } from "@/lib/prisma";
 import { questionHeaders } from "@/lib/csv";
 import { questionSchema } from "@/lib/validations";
+import { notifyAdmins } from "@/lib/notify-admins";
 import { z } from "zod";
 
 export async function prepareQuestionImport(form:FormData){
@@ -38,6 +39,8 @@ export async function saveQuestionImport(actorId:string,form:FormData){
    curriculum:q.curriculum||null,createdById:actorId,
    options:{create:(["A","B","C","D"] as const).map((label,i)=>({label,content:q[`option${label}`],sortOrder:i+1,isCorrect:q.correctAnswer===label}))}
   }});
+  const actor=await tx.user.findUnique({where:{id:actorId},select:{role:true,name:true}});
+  if(actor?.role==="TEACHER")await notifyAdmins(tx,"Impor soal menunggu review",actor.name+" mengajukan "+prepared.length+" soal.","/admin/review");
   await tx.auditLog.create({data:{actorId,action:"QUESTION_IMPORT",resourceId:String(prepared.length)}});
  },{timeout:30000});
  return prepared.length;

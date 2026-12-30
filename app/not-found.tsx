@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NotFound(){return <section className="dashboard-page max-w-2xl"><div className="dashboard-panel"><h1 className="text-2xl font-bold">Halaman tidak ditemukan</h1><p className="my-4 text-slate-600">Halaman mungkin sudah dipindahkan, tidak tersedia, atau bukan bagian dari akses akunmu.</p><div className="flex flex-wrap gap-2"><Link href="/" className="btn btn-outline-secondary">Beranda</Link><Link href="/dashboard" className="btn btn-primary">Dashboard</Link></div></div></section>}

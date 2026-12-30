@@ -14,10 +14,11 @@ export default async function DashboardPage() {
   if(session.role === "TEACHER") redirect("/guru");
   if(session.role === "ADMIN") redirect("/admin");
   await finalizeExpiredAttempts(session.id);
-  const [user, completedAttempts, activeAttempt] = await Promise.all([
+  const [user, completedAttempts, activeAttempt, pendingTasks] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: session.id }, include: { educationLevel: true, class: true } }),
     prisma.quizAttempt.findMany({ where: { userId: session.id, status: "COMPLETED", OR:[{ranked:false},{quiz:{endsAt:null}},{quiz:{endsAt:{lte:new Date()}}}] }, include: { quiz: { include: { subject: true } } }, orderBy: { completedAt: "desc" }, take: 100 }),
     prisma.quizAttempt.findFirst({ where: { userId: session.id, status: "IN_PROGRESS" }, include: { quiz: { include: { subject: true, _count: { select: { quizQuestions: true } } } }, answers: true }, orderBy: { updatedAt: "desc" } }),
+    prisma.taskRecipient.count({where:{studentId:session.id,assignment:{teacher:{role:"TEACHER",disabledAt:null}},task:{cancelledAt:null,dueAt:{gt:new Date()},attempts:{none:{userId:session.id,status:"COMPLETED"}}}}}),
   ]);
 
   const totalQuestions = completedAttempts.reduce((total, attempt) => total + attempt.totalCount, 0);
@@ -48,12 +49,13 @@ export default async function DashboardPage() {
   return <div className="dashboard-page">
     <DashboardHeading title={`Halo, ${user.name.split(" ")[0]}!`} description={`${dateLabel} · ${user.educationLevel?.name??"Siswa"}${user.class?.name?" · "+user.class.name:""}`}/>
     <div className="dashboard-start mb-5">
-      <div className="min-w-0"><h2>{activeAttempt?.quiz.title ?? "Mulai belajar"}</h2><p>{activeAttempt?`${activeAttempt.quiz.subject.name} · ${activeAttempt.answers.filter(a=>a.selectedLabel).length} dari ${activeAttempt.quiz._count.quizQuestions} soal terjawab`:"Pilih latihan atau pelajari materi yang sesuai dengan kelasmu."}</p></div>
+      <div className="min-w-0"><h2>{activeAttempt?.quiz.title ?? "Mulai belajar"}</h2><p>{activeAttempt?`${activeAttempt.quiz.subject.name} · ${activeAttempt.answers.filter(a=>a.selectedLabel).length} dari ${activeAttempt.totalCount} soal terjawab`:"Pilih latihan atau pelajari materi yang sesuai dengan kelasmu."}</p></div>
       <div className="flex flex-wrap gap-2">
         {!activeAttempt&&<Link href={"/materi?"+new URLSearchParams({level:user.educationLevelId??"",class:user.classId??""})} className="btn btn-outline-primary btn-sm">Buka materi</Link>}
         <Link href={activeAttempt?`/latihan/${activeAttempt.quiz.slug}/kerjakan?attempt=${activeAttempt.id}`:"/bank-soal"} className="btn btn-primary btn-sm">{activeAttempt?"Lanjutkan latihan":"Mulai latihan"} <i className="fa-solid fa-arrow-right ml-1" aria-hidden="true"/></Link>
       </div>
     </div>
+    {pendingTasks>0&&<div className="dashboard-start mb-5"><div><h2>{pendingTasks} tugas perlu dikerjakan</h2><p>Periksa tugas dari guru sebelum tenggat.</p></div><Link className="btn btn-primary btn-sm" href="/tugas?status=waiting">Lihat tugas</Link></div>}
     <MetricGrid label="Ringkasan belajar" items={[
       {label:"Soal dikerjakan",value:totalQuestions,detail:"Dari latihan selesai",icon:"fa-list-check",href:"/hasil"},
       {label:"Jawaban benar",value:totalCorrect,detail:`${accuracy}% akurasi`,icon:"fa-circle-check",href:"/perkembangan"},

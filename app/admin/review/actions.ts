@@ -23,6 +23,8 @@ export async function publishReviewedQuestions(form: FormData) {
       if(!date.success)continue;
       const change=await tx.question.updateMany({where:{id,status:"REVIEW",updatedAt:new Date(date.data)},data:{status:"PUBLISHED",reviewNote:null}});
       if(change.count){
+        const q=await tx.question.findUniqueOrThrow({where:{id},select:{createdById:true,code:true}});
+        if(q.createdById&&await tx.user.findFirst({where:{id:q.createdById,role:"TEACHER",disabledAt:null},select:{id:true}}))await tx.notification.create({data:{userId:q.createdById,title:"Soal diterbitkan",body:q.code+" telah disetujui admin.",href:"/guru/soal"}});
         await tx.auditLog.create({data:{actorId:admin.id,action:"QUESTION_REVIEW_PUBLISH",resourceId:id}});
         count++;
       }
@@ -40,7 +42,11 @@ export async function requestQuestionRevision(form:FormData){
   const {id,note,version}=parsed.data;
   const count=await prisma.$transaction(async tx=>{
     const updated=await tx.question.updateMany({where:{id,status:"REVIEW",updatedAt:new Date(version)},data:{status:"DRAFT",reviewNote:note}});
-    if(updated.count)await tx.auditLog.create({data:{actorId:admin.id,action:"QUESTION_REVISION",resourceId:id}});
+    if(updated.count){
+      const q=await tx.question.findUniqueOrThrow({where:{id},select:{createdById:true,code:true}});
+      if(q.createdById&&await tx.user.findFirst({where:{id:q.createdById,role:"TEACHER",disabledAt:null},select:{id:true}}))await tx.notification.create({data:{userId:q.createdById,title:"Soal perlu revisi: "+q.code,body:note,href:"/guru/soal?edit="+id}});
+      await tx.auditLog.create({data:{actorId:admin.id,action:"QUESTION_REVISION",resourceId:id}});
+    }
     return updated.count;
   });
   back(count?"Soal dikembalikan untuk revisi.":"Versi soal berubah, muat ulang dan tinjau kembali.");

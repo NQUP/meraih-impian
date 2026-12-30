@@ -17,7 +17,7 @@ export default async function QuizDetailPage({params}:{params:Promise<{slug:stri
  const [quiz,session]=await Promise.all([prisma.quiz.findFirst({where:{slug,status:"PUBLISHED",quizQuestions:{some:{},none:{question:{status:{not:"PUBLISHED"}}}}},include:{subject:true,topic:true,_count:{select:{quizQuestions:true}}}}),getSession()]);
  if(!quiz)notFound();
  const [active,used,favorite]=session?await Promise.all([
-  prisma.quizAttempt.findFirst({where:{quizId:quiz.id,userId:session.id,status:"IN_PROGRESS"},select:{id:true}}),
+  prisma.quizAttempt.findFirst({where:{quizId:quiz.id,userId:session.id,taskId:null,status:"IN_PROGRESS"},select:{id:true}}),
   prisma.quizAttempt.count({where:{quizId:quiz.id,userId:session.id,ranked:true}}),
   prisma.quizFavorite.findUnique({where:{userId_quizId:{userId:session.id,quizId:quiz.id}}})
  ]):[null,0,null];

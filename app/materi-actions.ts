@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { notifyAdmins } from "@/lib/notify-admins";
 import { audit } from "@/lib/audit";
 
 const materialInput = z.object({
@@ -40,9 +41,15 @@ export async function saveMaterial(form: FormData) {
         const previous = await tx.learningMaterial.findUnique({ where: { id } });
         if (!previous || (teacher && (previous.authorId !== user.id || previous.status === "PUBLISHED"))) return null;
         const material = await tx.learningMaterial.update({ where: { id }, data });
+        if(!teacher&&previous.authorId&&previous.status!==nextStatus&&(nextStatus==="PUBLISHED"||nextStatus==="DRAFT")){
+          const author=await tx.user.findFirst({where:{id:previous.authorId,role:"TEACHER",disabledAt:null},select:{id:true}});
+          if(author)await tx.notification.create({data:{userId:author.id,title:nextStatus==="PUBLISHED"?"Materi diterbitkan":"Materi perlu revisi",body:(nextStatus==="PUBLISHED"?title:reviewNote||title).slice(0,500),href:"/guru/materi?edit="+id}});
+        }
+        if(teacher)await notifyAdmins(tx,"Materi menunggu review",title+" · "+user.name,"/admin/materi");
         return material.id;
       }
       const material = await tx.learningMaterial.create({ data: { ...data, authorId: user.id } });
+      if(teacher)await notifyAdmins(tx,"Materi menunggu review",title+" · "+user.name,"/admin/materi");
       return material.id;
     });
   } catch (error) {
@@ -54,4 +61,15 @@ export async function saveMaterial(form: FormData) {
   revalidatePath("/materi");
   revalidatePath("/materi/" + saved);
   redirect(path + "?edit=" + saved + "&message=" + encodeURIComponent(teacher ? "Materi dikirim untuk review." : "Materi berhasil disimpan."));
+}
+
+export async function toggleMaterialProgress(form:FormData){
+ const user=await requireUser();if(user.role!=="STUDENT")redirect("/dashboard");
+ const id=z.string().uuid().safeParse(form.get("id"));if(!id.success)redirect("/materi");
+ const material=await prisma.learningMaterial.findFirst({where:{id:id.data,status:"PUBLISHED"},select:{id:true}});
+ if(!material)redirect("/materi");
+ const complete=form.get("complete")==="1";
+ if(complete)await prisma.materialProgress.upsert({where:{userId_materialId:{userId:user.id,materialId:id.data}},create:{userId:user.id,materialId:id.data},update:{}});
+ else await prisma.materialProgress.deleteMany({where:{userId:user.id,materialId:id.data}});
+ revalidatePath("/materi");revalidatePath("/materi/"+id.data);
 }

@@ -413,3 +413,12 @@ body { background: var(--mi-canvas); color:var(--mi-ink); }
 /* The compiled Bootstrap bundle intentionally omits utility classes. */
 .workspace-nav { display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; }
 .workspace-nav-item > span { flex:1; min-width:0; }
+
+/* Workspace notifications and compact task forms */
+.workspace-notification { position:relative; display:grid; place-items:center; width:42px;height:42px; border:1px solid #e3e8e8; flex-shrink:0; }
+.workspace-notification-count { position:absolute; top:-5px; right:-5px; min-width:17px; height:17px; padding:0 4px; border:1px solid white; border-radius:12px; background:#b62436; color:#fff; font-size:10px; font-weight:700; display:grid; place-items:center; }
+@media (max-width:480px) { .workspace-notification { width:36px;height:36px; } .workspace-headbar { gap:6px; } }
+.workspace-main .dashboard-panel .table th { text-align:left; }
+.workspace-main .dashboard-page.max-w-2xl { max-width:42rem; }
+.workspace-main .dashboard-page.max-w-3xl { max-width:48rem; }
+.workspace-main .dashboard-page.max-w-4xl { max-width:56rem; }

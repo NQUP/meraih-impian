@@ -86,3 +86,20 @@ export async function changePassword(form:FormData){
   await createSession(user);
   redirect("/profil?message=Kata+sandi+berhasil+diubah");
 }
+
+export async function updateAvatar(form:FormData){
+ const user=await requireUser();
+ const file=form.get("avatar");
+ if(!(file instanceof File)||!file.size||file.size>500000)redirect("/profil?error=Pilih+gambar+maksimal+500+KB");
+ if(!await allowRequest("profile-avatar",user.id,10,3600000))redirect("/profil?error=Terlalu+banyak+unggahan");
+ const bytes=Buffer.from(await file.arrayBuffer());
+ const mime=bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))?"image/png":bytes[0]===255&&bytes[1]===216&&bytes[2]===255?"image/jpeg":bytes.subarray(0,4).toString()==="RIFF"&&bytes.subarray(8,12).toString()==="WEBP"?"image/webp":null;
+ if(!mime||file.type!==mime)redirect("/profil?error=Format+foto+tidak+valid");
+ await prisma.profileAvatar.upsert({where:{userId:user.id},create:{userId:user.id,mimeType:mime,data:new Uint8Array(bytes)},update:{mimeType:mime,data:new Uint8Array(bytes)}});
+ revalidatePath("/","layout");redirect("/profil?message=Foto+profil+disimpan");
+}
+export async function removeAvatar(){
+ const user=await requireUser();
+ await prisma.profileAvatar.deleteMany({where:{userId:user.id}});
+ revalidatePath("/","layout");redirect("/profil?message=Foto+profil+dihapus");
+}

@@ -32,5 +32,8 @@ jobs:
       - run: npm run seed:learning
       - run: npm run typecheck
       - run: npm test
+      - run: node --import tsx --test tests/guided-learning.integration.ts
+        env:
+          RUN_DB_INTEGRATION: "1"
       - run: npm run lint
       - run: npm run build

@@ -1,6 +1,8 @@
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { updateProfile,changePassword,sendVerification } from "@/app/account-actions";
+import Image from "next/image";
+import { SubmitButton } from "@/components/submit-button";
+import { updateProfile,changePassword,sendVerification,updateAvatar,removeAvatar } from "@/app/account-actions";
 import { emailConfigured } from "@/lib/account-email";
 import { DashboardHeading,DashboardPanel } from "@/components/dashboard-ui";
 
@@ -18,6 +20,13 @@ export default async function Profile({searchParams}:{searchParams:Promise<{mess
     {(p.message||p.error)&&<p role="status" className={`alert ${p.error?"alert-danger":"alert-success"}`}>{p.error||p.message}</p>}
     <div className="dashboard-split">
       <DashboardPanel title="Informasi pribadi">
+        <div className="flex flex-wrap items-center gap-4 mb-5 border-b pb-4">
+          {session.avatar?<Image unoptimized src={"/api/profile/avatar?v="+session.avatar.updatedAt.getTime()} alt="Foto profil" width={64} height={64} className="size-16 rounded-full object-cover"/>:<div className="grid size-16 place-items-center rounded-full bg-teal-50 font-semibold text-teal-800 text-xl" aria-label="Inisial profil">{session.name.trim().slice(0,1).toUpperCase()}</div>}
+          <div className="min-w-0 flex-1">
+            <form action={updateAvatar} className="flex flex-wrap items-end gap-2"><label className="min-w-0 flex-1"><span className="form-label">Foto profil</span><input className="form-control" type="file" name="avatar" accept="image/png,image/jpeg,image/webp" required/><small className="text-xs text-slate-500">Opsional, hanya terlihat oleh akunmu. Maks. 500 KB.</small></label><SubmitButton className="btn btn-outline-primary btn-sm">Unggah</SubmitButton></form>
+            {session.avatar&&<form className="mt-2" action={removeAvatar}><SubmitButton className="btn btn-outline-danger btn-sm">Hapus foto</SubmitButton></form>}
+          </div>
+        </div>
         <form action={updateProfile} className="form-grid">
           <div className="field field-wide"><label htmlFor="name">Nama</label><input className="form-control" id="name" name="name" defaultValue={user.name} required/></div>
           <div className="field field-wide"><span>Email</span><p className="break-all text-sm text-slate-600">{user.email}</p><p className="text-xs text-slate-500">{user.emailVerifiedAt?"Email terverifikasi":"Email belum terverifikasi"}</p></div>

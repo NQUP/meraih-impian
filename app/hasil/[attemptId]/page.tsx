@@ -24,7 +24,7 @@ export default async function ResultPage({params,searchParams}:{params:Promise<{
   const favoriteSet=new Set(favorites.map(f=>f.questionId));
   const reports=await prisma.questionReport.findMany({where:{attemptId},select:{questionId:true,resolvedAt:true,resolution:true}});
   return <div className="mx-auto max-w-6xl px-5 py-8 lg:px-8">
-    <Link href="/hasil" className="text-sm font-semibold text-teal-800">← Riwayat latihan</Link>
+    <Link href={attempt.taskId?"/tugas/"+attempt.taskId:"/hasil"} className="text-sm font-semibold text-teal-800">{attempt.taskId?"← Kembali ke tugas":"← Riwayat latihan"}</Link>
     <section className="mt-5 grid gap-5 rounded-lg bg-[#183153] p-7 text-white sm:grid-cols-[1fr_auto] sm:p-10">
       <div><p className="text-sm font-semibold text-teal-100">Hasil {snapshot.type==="TRYOUT"?"tryout":"latihan"}</p><h1 className="mt-3 text-3xl font-bold">{snapshot.title}</h1><p className="mt-3 text-teal-100">{attempt.score>=snapshot.passingScore?"Target tercapai, kerja bagus!":"Tetap semangat, pelajari pembahasan dan coba kembali."}</p><div className="mt-6 flex flex-wrap gap-2 text-sm"><span className="rounded-lg bg-white/15 px-3 py-2">Target {snapshot.passingScore}</span><span className="rounded-lg bg-white/15 px-3 py-2">{snapshot.questions.length} soal</span></div></div>
       <div className="grid size-32 place-items-center self-center rounded-full border-8 border-white/25 bg-white/10"><div className="text-center"><strong className="text-4xl font-extrabold">{Math.round(attempt.score)}</strong><p className="text-xs">dari 100</p></div></div>

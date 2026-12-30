@@ -1,10 +1,17 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-export default async function AssignedStudents(){
+import {redirect} from "next/navigation";
+import {requireUser} from "@/lib/auth";
+import {prisma} from "@/lib/prisma";
+import {DashboardHeading,DashboardEmpty} from "@/components/dashboard-ui";
+import {PageNav} from "@/components/workspace-controls";
+import {pageNumber,cleanQuery} from "@/lib/guided-learning";
+export default async function AssignedStudents({searchParams}:{searchParams:Promise<{q?:string;page?:string}>}){
  const teacher=await requireUser();if(teacher.role!=="TEACHER")redirect("/dashboard");
- const assignments=await prisma.teacherAssignment.findMany({where:{teacherId:teacher.id,student:{role:"STUDENT",disabledAt:null}},select:{student:{select:{id:true,name:true,class:{select:{name:true}}}}},orderBy:{createdAt:"desc"},take:250});
+ const p=await searchParams,q=cleanQuery(p.q),page=pageNumber(p.page),limit=25;
+ const where={teacherId:teacher.id,student:{role:"STUDENT" as const,disabledAt:null,...(q?{name:{contains:q,mode:"insensitive" as const}}:{})}};
+ const [assignments,total]=await Promise.all([prisma.teacherAssignment.findMany({where,select:{student:{select:{id:true,name:true,class:{select:{name:true}}}}},orderBy:{student:{name:"asc"}},skip:(page-1)*limit,take:limit}),prisma.teacherAssignment.count({where})]);
  const summary=await prisma.quizAttempt.groupBy({by:["userId"],where:{status:"COMPLETED",userId:{in:assignments.map(a=>a.student.id)},OR:[{ranked:false},{quiz:{endsAt:null}},{quiz:{endsAt:{lte:new Date()}}}]},_count:{_all:true},_avg:{score:true}});
- return <div className="mx-auto max-w-5xl px-5 py-9"><Link href="/guru" className="font-bold text-teal-800">← Ruang guru</Link><h1 className="mt-4 text-3xl font-bold">Perkembangan siswa bimbingan</h1><p className="my-4 text-slate-500">Hanya siswa yang ditugaskan admin ditampilkan.</p><div className="grid gap-4 md:grid-cols-2">{assignments.map(({student:s})=>{const result=summary.find(r=>r.userId===s.id);return <article key={s.id} className="rounded-lg border bg-white p-5"><h2 className="font-bold">{s.name}</h2><p className="text-sm text-slate-500">{s.class?.name??"Kelas belum dipilih"}</p><div className="mt-5 flex gap-6"><div><p className="text-sm text-slate-500">Selesai</p><strong className="text-2xl">{result?._count._all??0}</strong></div><div><p className="text-sm text-slate-500">Rata-rata</p><strong className="text-2xl">{Math.round(result?._avg.score??0)}</strong></div></div></article>})}</div>{!assignments.length&&<p className="rounded-lg border p-6 text-slate-500">Belum ada siswa bimbingan. Hubungi admin.</p>}</div>
+ const results=new Map(summary.map(r=>[r.userId,r]));
+ return <div className="dashboard-page"><DashboardHeading title="Siswa bimbingan" description="Hanya siswa yang ditugaskan admin ditampilkan." actions={<Link href="/guru/kelas" className="btn btn-primary btn-sm">Kelola kelas</Link>}/><section className="dashboard-panel"><form className="flex gap-2 mb-4"><input className="form-control min-w-0 flex-1" name="q" aria-label="Cari siswa" placeholder="Cari nama siswa" defaultValue={q}/><button className="btn btn-outline-primary">Cari</button></form>
+ {assignments.length?<div className="overflow-auto"><table className="table table-hover align-middle text-sm mb-0"><thead><tr><th>Nama</th><th>Kelas</th><th>Latihan selesai</th><th>Rata-rata</th><th>Aksi</th></tr></thead><tbody>{assignments.map(({student:s})=>{const r=results.get(s.id);return <tr key={s.id}><td className="font-semibold">{s.name}</td><td>{s.class?.name??"—"}</td><td>{r?._count._all??0}</td><td>{r?Math.round(r._avg.score??0):"—"}</td><td><Link href={"/guru/siswa/"+s.id} className="btn btn-outline-primary btn-sm">Detail</Link></td></tr>})}</tbody></table></div>:<DashboardEmpty title={q?"Siswa tidak ditemukan":"Belum ada siswa bimbingan"} description={q?"Coba nama lain.":"Hubungi admin untuk menugaskan siswa."}/>}<PageNav total={total} limit={limit} page={page} href={n=>"/guru/siswa?"+new URLSearchParams({q,page:String(n)})}/></section></div>;
 }

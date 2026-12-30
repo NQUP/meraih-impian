@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { BrandLogo } from "@/components/brand-logo";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions";
 import { activeWorkspaceLink, isGroup, workspace, workspaceRoute, type NavGroup, type NavLink, type WorkspaceRole } from "@/lib/workspace-navigation";
 
-type WorkspaceUser = { name:string; email:string; role:WorkspaceRole };
+type WorkspaceUser = { name:string; email:string; role:WorkspaceRole; unread:number; avatarUrl:string|null };
 const icon = (name:string) => <i className={`fa-solid ${name} workspace-nav-icon`} aria-hidden="true"/>;
 
 function SidebarLink({item,activeHref,onNavigate,nested=false}:{item:NavLink;activeHref?:string;onNavigate:()=>void;nested?:boolean}){
@@ -49,7 +50,7 @@ function AccountMenu({user,onNavigate}:{user:WorkspaceUser;onNavigate:()=>void})
   function close(){setOpen(false);onNavigate();}
   return <div ref={root} className="dropdown workspace-account">
     <button ref={trigger} type="button" className="btn btn-light workspace-account-toggle" aria-label="Menu akun" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)}>
-      <span className="workspace-avatar" aria-hidden="true">{initials}</span>
+      <span className="workspace-avatar overflow-hidden" aria-hidden="true">{user.avatarUrl?<Image unoptimized src={user.avatarUrl} alt="" width={36} height={36} className="h-full w-full object-cover"/>:initials}</span>
       <span className="workspace-account-name"><strong>{user.name}</strong><small>{workspace[user.role].title}</small></span>
       <i className="fa-solid fa-chevron-down text-xs text-slate-500" aria-hidden="true"/>
     </button>
@@ -69,7 +70,7 @@ function WorkspaceLayout({user,pathname,tab,children}:{user:WorkspaceUser;pathna
   const config=workspace[user.role];
   const active=activeWorkspaceLink(user.role,pathname,tab);
   const currentGroup=config.navigation.find(entry=>isGroup(entry)&&entry.children.some(item=>item.href===active?.href));
-  const pageLabel=pathname==="/profil"?"Profil":active?.label??"Ruang kerja";
+  const pageLabel=pathname==="/profil"?"Profil":pathname==="/notifikasi"?"Notifikasi":active?.label??"Ruang kerja";
   const navId=useId();
   const routeKey=pathname+"?"+(tab??"");
   const [mobileRoute,setMobileRoute]=useState<string|null>(null);
@@ -94,7 +95,7 @@ function WorkspaceLayout({user,pathname,tab,children}:{user:WorkspaceUser;pathna
           <strong>{pageLabel}</strong>
         </div>
       </div>
-      <AccountMenu key={routeKey} user={user} onNavigate={closeMobile}/>
+      <div className="flex shrink-0 items-center gap-2"><Link className="btn btn-light workspace-notification" href="/notifikasi" aria-label={user.unread?user.unread+" notifikasi belum dibaca":"Notifikasi"} onClick={closeMobile}><i className="fa-regular fa-bell" aria-hidden="true"/>{user.unread>0&&<span className="workspace-notification-count">{user.unread>99?"99+":user.unread}</span>}</Link><AccountMenu key={routeKey} user={user} onNavigate={closeMobile}/></div>
     </header>
     {mobileOpen&&<button type="button" aria-label="Tutup navigasi" className="workspace-mobile-backdrop" onClick={closeMobile}/>}
     <aside id={navId} className={`workspace-sidebar workspace-sidebar-modern ${mobileOpen?"is-open":""}`}>

@@ -37,12 +37,17 @@ export const workspace = {
         link("Materi","/guru/materi","fa-book"),
         link("Paket latihan","/guru/paket","fa-layer-group"),
       ]},
-      link("Siswa bimbingan","/guru/siswa","fa-users"),
+      {label:"Bimbingan",icon:"fa-users",children:[
+        link("Kelas bimbingan","/guru/kelas","fa-users"),
+        link("Siswa bimbingan","/guru/siswa","fa-user-graduate"),
+        link("Tugas siswa","/guru/tugas","fa-list-check"),
+      ]},
     ],
   },
   STUDENT: {
     title:"Siswa",home:"/dashboard",navigation:[
       link("Dashboard","/dashboard","fa-gauge-high"),
+      link("Tugas saya","/tugas","fa-list-check"),
       link("Bank soal","/bank-soal","fa-book-open",["/jenjang","/kelas","/mata-pelajaran","/topik","/latihan"]),
       link("Materi","/materi","fa-book"),
       link("Tryout","/tryout","fa-stopwatch"),
@@ -62,7 +67,7 @@ export function isGroup(entry:NavEntry):entry is NavGroup {
 export const matchesRoute = (pathname:string,route:string) => pathname === route || pathname.startsWith(route+"/");
 
 export function workspaceRoute(role:WorkspaceRole,pathname:string) {
-  if (pathname === "/profil") return true;
+  if (pathname === "/profil" || pathname === "/notifikasi") return true;
   if (role==="ADMIN") return matchesRoute(pathname,"/admin");
   if (role==="TEACHER") return matchesRoute(pathname,"/guru");
   return workspace.STUDENT.navigation.some(entry=>(isGroup(entry)?entry.children:[entry]).some(item=>[item.href,...(item.aliases??[])].some(route=>matchesRoute(pathname,route))));

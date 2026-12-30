@@ -188,6 +188,10 @@ model User {
   quizAccess QuizAccess[]
   redemptions VoucherRedemption[]
   materials LearningMaterial[]
+  teachingGroups StudyGroup[] @relation("GroupTeacher")
+  notifications Notification[]
+  avatar ProfileAvatar?
+  materialProgress MaterialProgress[]
 
   @@index([role])
   @@index([educationLevelId])
@@ -223,6 +227,7 @@ model Quiz {
   favorites QuizFavorite[]
   access QuizAccess[]
   vouchers Voucher[]
+  learningTasks LearningTask[]
 
   @@index([subjectId])
   @@index([topicId])
@@ -257,6 +262,7 @@ model QuizAttempt {
   startedAt    DateTime      @default(now()) @map("started_at")
   snapshot     Json?
   ranked Boolean @default(false)
+  taskId String? @map("task_id") @db.Uuid
   expiresAt    DateTime? @map("expires_at")
   completedAt  DateTime?     @map("completed_at")
   createdAt    DateTime      @default(now()) @map("created_at")
@@ -266,7 +272,9 @@ model QuizAttempt {
   quiz    Quiz         @relation(fields: [quizId], references: [id], onDelete: Restrict)
   answers QuizAnswer[]
   reports QuestionReport[]
+  task LearningTask? @relation(fields:[taskId], references:[id], onDelete:SetNull)
 
+  @@unique([taskId,userId])
   @@index([userId])
   @@index([quizId])
   @@index([status])
@@ -366,6 +374,8 @@ model TeacherAssignment {
   teacher User @relation("TeacherAssignments", fields:[teacherId], references:[id], onDelete:Cascade)
   student User @relation("StudentAssignments", fields:[studentId], references:[id], onDelete:Cascade)
   createdAt DateTime @default(now()) @map("created_at")
+  groupMemberships StudyGroupMember[]
+  taskRecipients TaskRecipient[]
   @@id([teacherId, studentId])
   @@index([studentId])
   @@map("teacher_assignments")
@@ -429,6 +439,7 @@ model LearningMaterial {
   updatedAt   DateTime       @updatedAt @map("updated_at")
   topic       Topic          @relation(fields: [topicId], references: [id], onDelete: Cascade)
   author      User?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  progress MaterialProgress[]
 
   @@index([status, updatedAt])
   @@index([authorId])
@@ -451,4 +462,92 @@ model QuestionReport {
   @@index([resolvedAt, createdAt])
   @@index([questionId])
   @@map("question_reports")
+}
+
+// Teacher groups are a subset of the assignments explicitly approved by admin.
+model StudyGroup {
+  id String @id @default(uuid()) @db.Uuid
+  teacherId String @map("teacher_id") @db.Uuid
+  name String @db.VarChar(80)
+  createdAt DateTime @default(now()) @map("created_at")
+  teacher User @relation("GroupTeacher", fields:[teacherId], references:[id], onDelete:Cascade)
+  members StudyGroupMember[]
+  tasks LearningTask[]
+  @@unique([id,teacherId])
+  @@unique([teacherId,name])
+  @@map("study_groups")
+}
+model StudyGroupMember {
+  groupId String @map("group_id") @db.Uuid
+  teacherId String @map("teacher_id") @db.Uuid
+  studentId String @map("student_id") @db.Uuid
+  group StudyGroup @relation(fields:[groupId,teacherId], references:[id,teacherId], onDelete:Cascade)
+  assignment TeacherAssignment @relation(fields:[teacherId,studentId], references:[teacherId,studentId], onDelete:Cascade)
+  @@id([groupId,studentId])
+  @@index([teacherId,studentId])
+  @@map("study_group_members")
+}
+model LearningTask {
+  id String @id @default(uuid()) @db.Uuid
+  teacherId String @map("teacher_id") @db.Uuid
+  groupId String @map("group_id") @db.Uuid
+  quizId String @map("quiz_id") @db.Uuid
+  title String @db.VarChar(120)
+  instructions String @db.VarChar(500)
+  dueAt DateTime @map("due_at")
+  snapshot Json
+  questionCount Int @map("question_count")
+  createdAt DateTime @default(now()) @map("created_at")
+  cancelledAt DateTime? @map("cancelled_at")
+  group StudyGroup @relation(fields:[groupId,teacherId], references:[id,teacherId], onDelete:Cascade)
+  quiz Quiz @relation(fields:[quizId], references:[id], onDelete:Restrict)
+  recipients TaskRecipient[]
+  attempts QuizAttempt[]
+  @@unique([id,teacherId])
+  @@index([teacherId,createdAt])
+  @@index([groupId])
+  @@index([quizId])
+  @@map("learning_tasks")
+}
+model TaskRecipient {
+  taskId String @map("task_id") @db.Uuid
+  teacherId String @map("teacher_id") @db.Uuid
+  studentId String @map("student_id") @db.Uuid
+  task LearningTask @relation(fields:[taskId,teacherId], references:[id,teacherId], onDelete:Cascade)
+  assignment TeacherAssignment @relation(fields:[teacherId,studentId], references:[teacherId,studentId], onDelete:Cascade)
+  @@id([taskId,studentId])
+  @@index([studentId])
+  @@index([teacherId,studentId])
+  @@map("task_recipients")
+}
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  title String @db.VarChar(160)
+  body String @db.VarChar(500)
+  href String @db.VarChar(220)
+  readAt DateTime? @map("read_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  @@index([userId,readAt,createdAt])
+  @@map("notifications")
+}
+model MaterialProgress {
+  userId String @map("user_id") @db.Uuid
+  materialId String @map("material_id") @db.Uuid
+  completedAt DateTime @default(now()) @map("completed_at")
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  material LearningMaterial @relation(fields:[materialId], references:[id], onDelete:Cascade)
+  @@id([userId,materialId])
+  @@index([materialId])
+  @@map("material_progress")
+}
+
+model ProfileAvatar {
+  userId String @id @map("user_id") @db.Uuid
+  mimeType String @map("mime_type") @db.VarChar(32)
+  data Bytes
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  @@map("profile_avatars")
 }
