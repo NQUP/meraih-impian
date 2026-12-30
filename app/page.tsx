@@ -45,10 +45,10 @@ export default async function HomePage() {
           </div>
           <div className="mi-hero-visual relative min-h-64 overflow-hidden lg:min-h-[365px]">
             <Image src="/brand/study-hero.webp" alt="Dua pelajar sedang belajar bersama menggunakan buku dan laptop" fill sizes="(min-width: 1024px) 570px, 100vw" priority className="object-cover object-center"/>
-            <div className="mi-hero-photo-caption">
+            {/* <div className="mi-hero-photo-caption">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-teal-100 text-teal-800"><i className="fa-solid fa-graduation-cap" aria-hidden="true"/></span>
               <div><strong className="block text-sm">Belajar sesuai jenjangmu</strong><span className="text-xs text-slate-600">Latihan, pembahasan, dan tryout</span></div>
-            </div>
+            </div> */}
           </div>
         </div>
         <div className="mi-stat-strip grid grid-cols-3 gap-0">
