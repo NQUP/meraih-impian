@@ -5,7 +5,7 @@ import {questionSchema} from "../lib/validations";
 import {questionKey,questionOptions} from "../lib/question-types";
 const prisma=new PrismaClient();
 async function main(){
- if(process.env.SEED_REVIEW_BANK!=="true")throw new Error("Set SEED_REVIEW_BANK=true untuk menambahkan soal campuran berstatus REVIEW.");
+ if(process.env.SEED_REVIEW_BANK!=="true")throw new Error("Set SEED_REVIEW_BANK=true untuk menambahkan soal campuran berstatus DRAFT.");
  let created=0;
  for(const unit of mixedBank){
   const level=await prisma.educationLevel.findUniqueOrThrow({where:{name:unit.level}});
@@ -15,8 +15,8 @@ async function main(){
   for(const [i,item] of unit.questions.entries()){
    const code=`MI-MIX-${unit.key}-${i+1}`;
    if(await prisma.question.findUnique({where:{code},select:{id:true}}))continue;
-   const q=questionSchema.parse({...item,code,subjectId:subject.id,topicId:topic.id,educationLevelId:level.id,classId:cls.id,status:"REVIEW",...Object.fromEntries(item.options.map((v,j)=>["option"+String.fromCharCode(65+j),v]))});
-   await prisma.question.create({data:{code,content:q.content,questionType:q.questionType,correctAnswer:questionKey(q),explanation:q.explanation,difficulty:q.difficulty,status:"REVIEW",subjectId:subject.id,topicId:topic.id,educationLevelId:level.id,classId:cls.id,options:{create:questionOptions(q)}}});
+   const q=questionSchema.parse({...item,code,subjectId:subject.id,topicId:topic.id,educationLevelId:level.id,classId:cls.id,status:"DRAFT",...Object.fromEntries(item.options.map((v,j)=>["option"+String.fromCharCode(65+j),v]))});
+   await prisma.question.create({data:{code,content:q.content,questionType:q.questionType,correctAnswer:questionKey(q),explanation:q.explanation,difficulty:q.difficulty,status:"DRAFT",subjectId:subject.id,topicId:topic.id,educationLevelId:level.id,classId:cls.id,options:{create:questionOptions(q)}}});
    created++;
   }
  }

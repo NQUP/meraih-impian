@@ -1,4 +1,5 @@
 "use server";
+import {getCurriculumScope,curriculumContentWhere} from "@/lib/teacher-curriculum";
 import {revalidatePath} from "next/cache";
 import {requireUser} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
@@ -12,7 +13,8 @@ export async function selectFilteredQuestions(rawScope:unknown,rawFilter:unknown
  if(!scope.success||!filter.success||user.role!==(scope.data==="admin"?"ADMIN":"TEACHER"))return {ok:false,error:"Tidak memiliki akses."};
  if(!await allowRequest("question-bulk-select",user.id,20,60000))return {ok:false,error:"Terlalu banyak permintaan. Coba lagi dalam satu menit."};
  try{
-  const rows=await prisma.question.findMany({where:eligibleQuestionWhere(scope.data,filter.data,user.id),select:{id:true,updatedAt:true},orderBy:{id:"asc"},take:MAX_BULK_QUESTIONS+1});
+  const curriculum=await getCurriculumScope(prisma,user);
+  const rows=await prisma.question.findMany({where:{AND:[eligibleQuestionWhere(scope.data,filter.data,user.id),curriculumContentWhere(curriculum)]},select:{id:true,updatedAt:true},orderBy:{id:"asc"},take:MAX_BULK_QUESTIONS+1});
   if(rows.length>MAX_BULK_QUESTIONS)return {ok:false,error:"Maksimal 5.000 soal per proses. Persempit filter terlebih dahulu."};
   return {ok:true,entries:rows.map(q=>[q.id,q.updatedAt.toISOString()])};
  }catch{return {ok:false,error:"Daftar soal gagal dimuat. Coba lagi."};}

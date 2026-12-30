@@ -8,9 +8,10 @@ import { prisma } from "@/lib/prisma";
 
 export default async function NewAdminUserPage() {
   await requireAdmin();
-  const [levels, classes] = await Promise.all([
+  const [levels, classes, subjects] = await Promise.all([
     prisma.educationLevel.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
     prisma.class.findMany({ include: { educationLevel: { select: { name: true } } }, orderBy: [{ educationLevel: { sortOrder: "asc" } }, { sortOrder: "asc" }] }),
+    prisma.subject.findMany({select:{id:true,name:true,educationLevel:{select:{name:true}},class:{select:{name:true}}},orderBy:[{educationLevel:{sortOrder:"asc"}},{class:{sortOrder:"asc"}},{name:"asc"}]}),
   ]);
-  return <div className="dashboard-page max-w-3xl"><BackLink href="/admin/pengguna">Pengguna</BackLink><DashboardHeading title="Tambah pengguna" description="Buat akun siswa, guru, atau admin."/><DashboardPanel title="Informasi akun"><AdminUserForm action={createAdminUserAction} levels={levels} classes={classes}/></DashboardPanel></div>;
+  return <div className="dashboard-page max-w-3xl"><BackLink href="/admin/pengguna">Pengguna</BackLink><DashboardHeading title="Tambah pengguna" description="Buat akun siswa, guru, atau admin."/><DashboardPanel title="Informasi akun"><AdminUserForm action={createAdminUserAction} levels={levels} classes={classes} subjects={subjects}/></DashboardPanel></div>;
 }

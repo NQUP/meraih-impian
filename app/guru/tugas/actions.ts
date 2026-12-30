@@ -1,4 +1,5 @@
 "use server";
+import {getCurriculumScope,curriculumContentWhere,permitsSubject} from "@/lib/teacher-curriculum";
 import {Prisma} from "@prisma/client";
 import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
@@ -18,12 +19,13 @@ export async function createTask(_state:{error:string},form:FormData):Promise<{e
  let id:string|null;
  try{
  id=await prisma.$transaction(async tx=>{
+  const scope=await getCurriculumScope(tx,teacher,true);
   await tx.$queryRaw`SELECT id FROM study_groups WHERE id=${groupId}::uuid AND teacher_id=${teacher.id}::uuid FOR UPDATE`;
   const group=await tx.studyGroup.findFirst({where:{id:groupId,teacherId:teacher.id,teacher:{role:"TEACHER",disabledAt:null}},include:{members:{where:{assignment:{student:{role:"STUDENT",disabledAt:null}}},select:{studentId:true}}}});
   if(!group||!group.members.length)return null;
   await tx.$queryRaw`SELECT id FROM quizzes WHERE id=${quizId}::uuid FOR SHARE`;
   const quiz=await tx.quiz.findFirst({where:{id:quizId,type:"PRACTICE",status:"PUBLISHED",quizQuestions:{some:{},none:{question:{status:{not:"PUBLISHED"}}}}},include:{quizQuestions:{orderBy:{sortOrder:"asc"},include:{question:{include:{options:{orderBy:{sortOrder:"asc"}}}}}}}});
-  if(!quiz||!quiz.quizQuestions.length||quiz.quizQuestions.length>500||dueAt<=new Date())return null;
+  if(!quiz||!permitsSubject(scope,quiz.subjectId)||!quiz.quizQuestions.length||quiz.quizQuestions.length>500||dueAt<=new Date())return null;
   const snapshot=snapshotSchema.parse({title,slug:quiz.slug,passingScore:quiz.passingScore,type:"PRACTICE",questions:quiz.quizQuestions.map(({question:q})=>({id:q.id,content:q.content,imageUrl:q.imageUrl,questionType:q.questionType,correctAnswer:q.correctAnswer,explanation:q.explanation,options:q.options.map(o=>({label:o.label,content:o.content}))}))});
   const task=await tx.learningTask.create({data:{teacherId:teacher.id,groupId,quizId,title,instructions,dueAt,snapshot,questionCount:snapshot.questions.length,recipients:{create:group.members.map(m=>({assignment:{connect:{teacherId_studentId:{teacherId:teacher.id,studentId:m.studentId}}}}))}}});
   await tx.notification.createMany({data:group.members.map(m=>({userId:m.studentId,title:"Tugas baru: "+title,body:group.name+" · "+teacher.name,href:"/tugas/"+task.id}))});
@@ -52,7 +54,8 @@ export async function cancelTask(form:FormData){
 export async function findTaskPackages(query:string){
  const teacher=await requireUser();if(teacher.role!=="TEACHER")redirect("/dashboard");
  const q=String(query??"").trim().slice(0,120);
- const where:Prisma.QuizWhereInput={status:"PUBLISHED",type:"PRACTICE",quizQuestions:{some:{},none:{question:{status:{not:"PUBLISHED"}}}},...(q?{OR:[{title:{contains:q,mode:"insensitive"}},{subject:{name:{contains:q,mode:"insensitive"}}}]}:{})};
+ const scope=await getCurriculumScope(prisma,teacher);
+ const where:Prisma.QuizWhereInput={...curriculumContentWhere(scope),status:"PUBLISHED",type:"PRACTICE",quizQuestions:{some:{},none:{question:{status:{not:"PUBLISHED"}}}},...(q?{OR:[{title:{contains:q,mode:"insensitive"}},{subject:{name:{contains:q,mode:"insensitive"}}}]}:{})};
  const [rows,total]=await Promise.all([prisma.quiz.findMany({where,orderBy:[{title:"asc"},{id:"asc"}],take:60,select:{id:true,title:true,subject:{select:{name:true,educationLevel:{select:{name:true}},class:{select:{name:true}}}},_count:{select:{quizQuestions:true}}}}),prisma.quiz.count({where})]);
  return {total,rows:rows.map(r=>({id:r.id,title:r.title,label:r.subject.educationLevel.name+" "+(r.subject.class?.name??"")+" · "+r.subject.name,count:r._count.quizQuestions}))};
 }

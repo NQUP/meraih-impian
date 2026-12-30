@@ -1,3 +1,4 @@
+import {getCurriculumScope,curriculumContentWhere,permitsSubject} from "@/lib/teacher-curriculum";
 import {MutationForm} from "@/components/mutation-form";
 import {FilterForm} from "@/components/filter-form";
 import Link from "next/link";
@@ -18,6 +19,7 @@ export async function MaterialManager({ userId, teacher, params }: { userId: str
   const q = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const rawPage = Number(params.page ?? 1);
   const requested = Number.isSafeInteger(rawPage) && rawPage > 0 ? Math.min(rawPage,1000):1;
+  const scope=await getCurriculumScope(prisma,{id:userId,role:teacher?"TEACHER":"ADMIN"});
   const owner = teacher ? { authorId:userId }: {};
   const topicContext = { subject:{ include:{educationLevel:true,class:true} } } as const;
   const status=z.enum(["DRAFT","REVIEW","PUBLISHED"]).safeParse(params.status);
@@ -33,13 +35,13 @@ export async function MaterialManager({ userId, teacher, params }: { userId: str
   }
   const selected=z.string().uuid().safeParse(params.edit).success?await prisma.learningMaterial.findFirst({where:{id:params.edit,...owner},include:{topic:{include:topicContext}}}):null;
   if(params.edit&&!selected)notFound();
-  const readonly=teacher&&selected?.status==="PUBLISHED";
-  const available=readonly?[]:await prisma.topic.findMany({where:{material:null},include:topicContext,orderBy:[{subject:{name:"asc"}},{name:"asc"}]});
+  const readonly=teacher&&selected&&(selected.status==="PUBLISHED"||!permitsSubject(scope,selected.topic.subjectId));
+  const available=readonly?[]:await prisma.topic.findMany({where:{material:null,...curriculumContentWhere(scope)},include:topicContext,orderBy:[{subject:{name:"asc"}},{name:"asc"}]});
   const topics=selected?[selected.topic,...available]:available;
   return <div className="dashboard-page max-w-4xl"><BackLink href={path}>Daftar materi</BackLink><DashboardHeading title={selected?(readonly?"Detail materi":"Edit materi"):"Tulis materi baru"} description={selected?.title??"Isi materi dan contoh soal untuk satu topik."}/><Feedback error={params.error} message={params.message}/>
       <DashboardPanel title="Detail materi">
         {selected?.reviewNote && <p className="alert alert-warning" role="status">Catatan revisi: {selected.reviewNote}</p>}
-        {readonly && selected ? <><p className="mb-4 text-sm text-slate-600">Materi sudah terbit. Hubungi admin untuk perubahan.</p><Link className="btn btn-outline-primary" href={"/materi/" + selected.id}>Lihat materi</Link></> : topics.length ? <MutationForm action={saveMaterial} className="space-y-4">
+        {readonly && selected ? <><p className="mb-4 text-sm text-slate-600">Materi sudah terbit atau berada di luar penugasan. Hubungi admin untuk perubahan.</p><Link className="btn btn-outline-primary" href={"/materi/" + selected.id}>Lihat materi</Link></> : topics.length ? <MutationForm action={saveMaterial} className="space-y-4">
           <input type="hidden" name="id" value={selected?.id ?? ""}/>
           <label className="block"><span className="form-label">Topik</span><select name="topicId" className="form-select" defaultValue={selected?.topicId ?? ""} required><option value="" disabled>Pilih topik</option>{topics.map(t=><option key={t.id} value={t.id}>{t.subject.educationLevel.name} · {t.subject.class?.name ?? "Umum"} · {t.subject.name} · {t.name}</option>)}</select></label>
           <label className="block"><span className="form-label">Judul</span><input name="title" className="form-control" minLength={5} maxLength={160} defaultValue={selected?.title} required/></label>

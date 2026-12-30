@@ -1,5 +1,6 @@
 "use server";
 
+import {revalidatePath} from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
@@ -12,10 +13,10 @@ const back = (message:string) => redirect(root+"?message="+encodeURIComponent(me
 export async function requestQuestionRevision(form:FormData){
   const admin=await requireAdmin();
   const parsed=z.object({id:z.string().uuid(),note:z.string().trim().min(5).max(500),version:z.string().datetime()}).safeParse(Object.fromEntries(form));
-  if(!parsed.success)return back("Catatan revisi wajib diisi.");
+  if(!parsed.success)redirect(root+"?error=Catatan+revisi+wajib+diisi");
   const {id,note,version}=parsed.data;
   const count=await prisma.$transaction(async tx=>{
-    const updated=await tx.question.updateMany({where:{id,status:"REVIEW",updatedAt:new Date(version)},data:{status:"DRAFT",reviewNote:note}});
+    const updated=await tx.question.updateMany({where:{id,status:{in:["REVIEW","PUBLISHED"]},updatedAt:new Date(version)},data:{status:"DRAFT",reviewNote:note}});
     if(updated.count){
       const q=await tx.question.findUniqueOrThrow({where:{id},select:{createdById:true,code:true}});
       if(q.createdById&&await tx.user.findFirst({where:{id:q.createdById,role:"TEACHER",disabledAt:null},select:{id:true}}))await tx.notification.create({data:{userId:q.createdById,title:"Soal perlu revisi: "+q.code,body:note,href:"/guru/soal?edit="+id}});
@@ -23,7 +24,9 @@ export async function requestQuestionRevision(form:FormData){
     }
     return updated.count;
   });
-  back(count?"Soal dikembalikan untuk revisi.":"Versi soal berubah, muat ulang dan tinjau kembali.");
+  revalidatePath("/bank-soal");revalidatePath("/tryout");revalidatePath("/guru/soal");
+  if(!count)redirect(root+"?error=Versi+soal+berubah.+Muat+ulang+daftar.");
+  back("Soal ditarik ke draf untuk revisi.");
 }
 
 export async function createTopicPractice(form:FormData){

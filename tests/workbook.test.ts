@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import writeExcelFile from "write-excel-file/node";
 import { readRows } from "../lib/workbook";
-import { questionHeaders } from "../lib/csv";
+import { questionHeaders,automaticQuestionHeaders } from "../lib/csv";
 test("Excel template round-trips as text and numbers",async()=>{
  const bytes=await writeExcelFile([[...questionHeaders],["TST-001","Berapa hasil 1+2?","1","2","3","4","C","1+2=3.",1,1,""]]).toArrayBuffer();
  const rows=await readRows(new File([bytes],"test.xlsx"));
@@ -21,9 +21,9 @@ test("Downloadable question templates round-trip in both formats",async()=>{
   const response=await questionTemplateResponse(format);
   assert.match(response.headers.get("content-disposition")??"",new RegExp(`\\.${format}"$`));
   const rows=await readRows(new File([await response.arrayBuffer()],`template.${format}`));
-  assert.deepEqual(rows[0],[...questionHeaders]);
-  assert.equal(rows[1][0],"CONTOH-001");
-  assert.equal(rows[1][6],"C");
+  assert.deepEqual(rows[0],[...automaticQuestionHeaders]);
+  assert.equal(rows[1][0],"Berapa hasil 2 + 3?");
+  assert.equal(rows[1][5],"C");
  }
 });
 

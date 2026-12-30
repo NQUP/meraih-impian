@@ -19,7 +19,7 @@ export function QuestionImportTools({template}:{template:DownloadLinks}){
       <details className="mt-5 border-t border-slate-200 pt-4 text-sm leading-relaxed text-slate-600">
         <summary className="cursor-pointer font-semibold text-slate-800">Panduan impor</summary>
         <ol className="mt-2 list-decimal space-y-2 pl-5">
-          <li>Isi template dengan soal, opsi sesuai tipe, kunci jawaban dan pembahasan. Gunakan kode unik.</li>
+          <li>Isi template dengan soal, opsi sesuai tipe, kunci jawaban dan pembahasan. Kode soal dibuat otomatis.</li>
           <li>Pilih jenjang, kelas, mata pelajaran dan topik yang sesuai di formulir.</li>
           <li>Unggah file, periksa hasil validasi, lalu konfirmasi impor.</li>
         </ol>
@@ -28,10 +28,10 @@ export function QuestionImportTools({template}:{template:DownloadLinks}){
     </section>;
 }
 
-export function QuestionExportTools({links}:{links:DownloadLinks}){
+export function QuestionExportTools({links,own=false}:{links:DownloadLinks;own?:boolean}){
   return <section className="dashboard-panel question-import-panel question-import-export">
       <h2>Ekspor bank soal</h2>
-      <p className="mt-2 text-sm leading-relaxed text-slate-600">Unduh data seluruh bank soal yang sudah tersimpan.</p>
+      <p className="mt-2 text-sm leading-relaxed text-slate-600">{own?"Unduh soal buatanmu dalam penugasan saat ini.":"Unduh seluruh bank soal yang tersimpan."}</p>
       <FileDownloads links={links} action="Ekspor soal"/>
     </section>;
 }

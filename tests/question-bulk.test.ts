@@ -8,12 +8,13 @@ test("bulk filter trims search and keeps only valid filter values",()=>{
  assert.deepEqual(filter,{q:"MI-MIX",topic:id,subject:"",status:"PUBLISHED"});
  assert.deepEqual(eligibleQuestionWhere("teacher",filter,teacher),{AND:[{createdById:teacher,status:"PUBLISHED",OR:[{code:{contains:"MI-MIX",mode:"insensitive"}},{content:{contains:"MI-MIX",mode:"insensitive"}}]},{status:"DRAFT"}]});
  const where=versionedQuestionWhere("admin",filter,teacher,[[id,v]]);
- assert.deepEqual(where.AND,[{status:"REVIEW",topicId:id,OR:[{code:{contains:"MI-MIX",mode:"insensitive"}},{content:{contains:"MI-MIX",mode:"insensitive"}}]},{OR:[{id,updatedAt:new Date(v)}]}]);
+ assert.deepEqual(where.AND,[{status:"PUBLISHED",topicId:id,OR:[{code:{contains:"MI-MIX",mode:"insensitive"}},{content:{contains:"MI-MIX",mode:"insensitive"}}]},{OR:[{id,updatedAt:new Date(v)}]}]);
 });
 test("bulk actions restrict role, valid snapshots and revision notes",()=>{
  const base={scope:"admin",filter,action:"publish",entries:[[id,v]]};
  assert.ok(bulkRequestSchema.safeParse(base).success);
- assert.equal(bulkRequestSchema.safeParse({...base,scope:"teacher"}).success,false);
+ assert.equal(bulkRequestSchema.safeParse({...base,scope:"teacher"}).success,true);
+ assert.equal(bulkRequestSchema.safeParse({...base,scope:"teacher",action:"revision",note:"Perbaiki opsi."}).success,false);
  assert.equal(bulkRequestSchema.safeParse({...base,entries:[[id,v],[id,v]]}).success,false);
  assert.equal(bulkRequestSchema.safeParse({...base,entries:[[id,"not-a-date"]]}).success,false);
  assert.equal(bulkRequestSchema.safeParse({...base,action:"revision",note:"abc"}).success,false);

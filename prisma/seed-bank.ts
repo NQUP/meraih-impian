@@ -17,7 +17,7 @@ const sets:{level:string;grade:number;subject:string;topic:string;build:(i:numbe
  {level:"SMK",grade:12,subject:"Matematika",topic:"Produktivitas kerja",build:i=>{const hours=3+i,rate=8+i;return{content:`Sebuah mesin menghasilkan ${rate} komponen per jam dengan laju tetap. Berapa komponen dihasilkan selama ${hours} jam?`,answer:hours*rate,distractors:[hours+rate,(hours+1)*rate,(hours-1)*rate],explanation:`Hasil = waktu × laju produksi = ${hours} × ${rate} = ${hours*rate} komponen.`}}},
 ];
 async function main(){
- if(process.env.SEED_REVIEW_BANK!=="true")throw new Error("Set SEED_REVIEW_BANK=true untuk mengisi 120 soal orisinal berstatus REVIEW.");
+ if(process.env.SEED_REVIEW_BANK!=="true")throw new Error("Set SEED_REVIEW_BANK=true untuk mengisi 120 soal orisinal berstatus DRAFT.");
  let created=0;
  for(const [setIndex,set] of sets.entries()){
  const level=await prisma.educationLevel.findUniqueOrThrow({where:{name:set.level}});
@@ -29,7 +29,7 @@ async function main(){
   if(await prisma.question.findUnique({where:{code},select:{id:true}}))continue;
   const values=[...new Set([question.answer,...question.distractors])];while(values.length<4){let n=question.answer+values.length+1;while(values.includes(n))n++;values.push(n);}
   const rotation=i%4,options=[...values.slice(rotation),...values.slice(0,rotation)];const labels=["A","B","C","D"];
-  await prisma.question.create({data:{code,content:question.content,explanation:question.explanation,educationLevelId:level.id,classId:cls.id,subjectId:subject.id,topicId:topic.id,difficulty:set.level==="SD"?1:2,status:"REVIEW",correctAnswer:labels[options.indexOf(question.answer)],options:{create:options.map((v,j)=>({label:labels[j],content:String(v),isCorrect:v===question.answer,sortOrder:j+1}))}}});
+  await prisma.question.create({data:{code,content:question.content,explanation:question.explanation,educationLevelId:level.id,classId:cls.id,subjectId:subject.id,topicId:topic.id,difficulty:set.level==="SD"?1:2,status:"DRAFT",correctAnswer:labels[options.indexOf(question.answer)],options:{create:options.map((v,j)=>({label:labels[j],content:String(v),isCorrect:v===question.answer,sortOrder:j+1}))}}});
   created++;
  }
  }

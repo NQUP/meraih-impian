@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./globals.css";
+import "sweetalert2/dist/sweetalert2.min.css";
+import {FlashAlerts} from "@/components/action-feedback";
 import "./workspace-theme.css";
 import "./motion.css";
 import {cookies} from "next/headers";
@@ -28,5 +30,5 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const [session,cookieStore]=await Promise.all([getSession(),cookies()]);
   const theme=parseWorkspaceTheme(cookieStore.get(WORKSPACE_THEME_COOKIE)?.value);
   const unread=session?await prisma.notification.count({where:{userId:session.id,readAt:null}}):0;
-  return <html lang="id"><body><AppShell initialTheme={theme} user={session?{name:session.name,email:session.email,role:session.role,unread,avatarUrl:session.avatar?"/api/profile/avatar?v="+session.avatar.updatedAt.getTime():null}:null} header={<Suspense fallback={<HeaderFallback />}><SiteHeader /></Suspense>} footer={<SiteFooter />}>{children}</AppShell></body></html>;
+  return <html lang="id"><body><AppShell initialTheme={theme} user={session?{name:session.name,email:session.email,role:session.role,unread,avatarUrl:session.avatar?"/api/profile/avatar?v="+session.avatar.updatedAt.getTime():null}:null} header={<Suspense fallback={<HeaderFallback />}><SiteHeader /></Suspense>} footer={<SiteFooter />}>{children}</AppShell><Suspense fallback={null}><FlashAlerts/></Suspense></body></html>;
 }

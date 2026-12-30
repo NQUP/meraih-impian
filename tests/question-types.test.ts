@@ -51,3 +51,8 @@ test("60 soal tambahan mencakup empat jenjang, seluruh tipe dan validasi editor"
   assert.ok(isCorrectAnswer({...parsed,options:questionOptions(parsed),correctAnswer:normalized},parsed.questionType==="SHORT_ANSWER"?normalized.split("|")[0]:normalized));
  }
 });
+
+test("form soal baru valid tanpa kode yang diinput manual",()=>{
+ const data={...base};delete (data as Partial<typeof base>).code;
+ assert.equal(questionSchema.safeParse(data).success,true);
+});

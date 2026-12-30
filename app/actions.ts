@@ -1,5 +1,7 @@
 "use server";
 
+import {nextQuestionCode} from "@/lib/question-code";
+import {getCurriculumScope,permitsSubject,curriculumError,readCurriculumSelection} from "@/lib/teacher-curriculum";
 import { questionKey, questionOptions } from "@/lib/question-types";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
@@ -169,27 +171,25 @@ export async function createTopicAction(formData: FormData) {
 
 export async function createQuestionAction(formData: FormData) {
   const admin = await requireUser();
-  if(admin.role!=="ADMIN" && admin.role!=="TEACHER") redirect("/dashboard");
+  if(admin.role!=="ADMIN") redirect("/dashboard");
   const parsed = questionSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(messagePath(admin.role==="TEACHER"?"/guru/soal":"/admin/soal/baru", parsed.error.issues[0]?.message ?? "Soal tidak valid."));
+  if (!parsed.success) redirect(messagePath("/admin/soal/baru", parsed.error.issues[0]?.message ?? "Soal tidak valid."));
   const input = parsed.data;
-  const exists = await prisma.question.findUnique({ where: { code: input.code } });
-  if (exists) redirect(messagePath(admin.role==="TEACHER"?"/guru/soal":"/admin/soal/baru", "Kode soal sudah digunakan."));
   const subject = await prisma.subject.findUnique({ where: { id: input.subjectId }, select: { educationLevelId: true, classId: true } });
-  if (!subject) redirect(messagePath(admin.role==="TEACHER"?"/guru/soal":"/admin/soal/baru", "Mata pelajaran tidak ditemukan."));
-  if (subject.educationLevelId !== input.educationLevelId) redirect(messagePath(admin.role==="TEACHER"?"/guru/soal":"/admin/soal/baru", "Mata pelajaran tidak sesuai dengan jenjang."));
+  if (!subject) redirect(messagePath("/admin/soal/baru", "Mata pelajaran tidak ditemukan."));
+  if (subject.educationLevelId !== input.educationLevelId) redirect(messagePath("/admin/soal/baru", "Mata pelajaran tidak sesuai dengan jenjang."));
   if (input.classId) {
     const selectedClass = await prisma.class.findUnique({ where: { id: input.classId }, select: { educationLevelId: true } });
-    if (!selectedClass || selectedClass.educationLevelId !== input.educationLevelId) redirect(messagePath(admin.role==="TEACHER"?"/guru/soal":"/admin/soal/baru", "Kelas tidak sesuai dengan jenjang."));
+    if (!selectedClass || selectedClass.educationLevelId !== input.educationLevelId) redirect(messagePath("/admin/soal/baru", "Kelas tidak sesuai dengan jenjang."));
   }
-  if (subject.classId && subject.classId !== input.classId) redirect(messagePath(admin.role==="TEACHER"?"/guru/soal":"/admin/soal/baru", "Mata pelajaran tidak sesuai dengan kelas."));
+  if (subject.classId && subject.classId !== input.classId) redirect(messagePath("/admin/soal/baru", "Mata pelajaran tidak sesuai dengan kelas."));
   if (input.topicId) {
     const topic = await prisma.topic.findUnique({ where: { id: input.topicId }, select: { subjectId: true } });
-    if (!topic || topic.subjectId !== input.subjectId) redirect(messagePath(admin.role==="TEACHER"?"/guru/soal":"/admin/soal/baru", "Topik tidak sesuai dengan mata pelajaran."));
+    if (!topic || topic.subjectId !== input.subjectId) redirect(messagePath("/admin/soal/baru", "Topik tidak sesuai dengan mata pelajaran."));
   }
-  await prisma.question.create({
+  const created=await prisma.$transaction(async tx=>tx.question.create({
     data: {
-      code: input.code,
+      code: await nextQuestionCode(tx,input.educationLevelId),
       createdById: admin.id,
       imageUrl: input.imageUrl || null, curriculum:input.curriculum || null, semester:input.semester ? Number(input.semester) : null,
       content: input.content,
@@ -200,16 +200,15 @@ export async function createQuestionAction(formData: FormData) {
       questionType:input.questionType, correctAnswer: questionKey(input),
       explanation: input.explanation,
       difficulty: input.difficulty,
-      status: admin.role==="TEACHER"?"REVIEW":input.status as QuestionStatus,
+      status: input.status==="REVIEW"?"DRAFT":input.status as QuestionStatus,
       options: {
         create: questionOptions(input),
       },
     },
-  });
-  await audit(admin.id,"QUESTION_CREATE",input.code);
+  }));
+  await audit(admin.id,"QUESTION_CREATE",created.id);
   revalidatePath("/admin");
   revalidatePath("/bank-soal");
-  if(admin.role==="TEACHER") redirect("/guru/soal?message=Soal+dikirim+untuk+review");
   redirect(`/admin/soal?message=${encodeURIComponent("Soal berhasil ditambahkan.")}`);
 }
 
@@ -220,10 +219,6 @@ const resourceSchema = z.object({
   resource: z.enum(["level", "class", "subject", "topic", "question", "quiz"]),
   id: z.string().uuid(),
 });
-
-function adminRedirect(message?: string): never {
-  redirect(`/admin${message ? `?message=${encodeURIComponent(message)}` : ""}`);
-}
 
 function masterRedirect(tab:string,message:string,type:"error"|"message"="message"):never {
   redirect("/admin/master?"+new URLSearchParams({tab,[type]:message}));
@@ -293,16 +288,13 @@ export async function updateTopicAction(formData: FormData) {
 
 export async function updateQuestionAction(formData: FormData) {
   const admin = await requireUser();
-  if (admin.role !== "ADMIN" && admin.role !== "TEACHER") redirect("/dashboard");
-  const teacher = admin.role === "TEACHER";
-  const fail: (message:string)=>never = message => teacher ? redirect(messagePath("/guru/soal",message)) : redirect("/admin/soal?"+new URLSearchParams({edit:String(formData.get("id")??""),error:message}));
+  if (admin.role !== "ADMIN") redirect("/dashboard");
+  const fail: (message:string)=>never = message => redirect("/admin/soal?"+new URLSearchParams({edit:String(formData.get("id")??""),error:message}));
   const questionId = String(formData.get("id") ?? "");
   if (!z.string().uuid().safeParse(questionId).success) fail("ID soal tidak valid.");
   const parsed = questionSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) fail(parsed.error.issues[0]?.message ?? "Soal tidak valid.");
   const input = parsed.data;
-  const duplicateCode = await prisma.question.findUnique({ where: { code: input.code }, select: { id: true } });
-  if (duplicateCode && duplicateCode.id !== questionId) fail("Kode soal sudah digunakan.");
   const subject = await prisma.subject.findUnique({ where: { id: input.subjectId }, select: { educationLevelId: true, classId: true } });
   if (!subject) fail("Mata pelajaran tidak ditemukan.");
   if (subject.educationLevelId !== input.educationLevelId) fail("Mata pelajaran tidak sesuai dengan jenjang.");
@@ -318,22 +310,23 @@ export async function updateQuestionAction(formData: FormData) {
   await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM questions WHERE id=${questionId}::uuid FOR UPDATE`;
     const previous=await tx.question.findUnique({where:{id:questionId},select:{createdById:true,status:true,code:true}});
-    if (!previous||(teacher&&(previous.createdById!==admin.id||previous.status==="PUBLISHED"))) fail("Soal tidak dapat diubah.");
-    await tx.question.update({ where: { id: questionId }, data: { imageUrl:input.imageUrl || null, curriculum:input.curriculum || null, semester:input.semester ? Number(input.semester):null, code: input.code, content: input.content, subjectId: input.subjectId, topicId: input.topicId || null, educationLevelId: input.educationLevelId, classId: input.classId || null, questionType:input.questionType, correctAnswer: questionKey(input), explanation: input.explanation, difficulty: input.difficulty, status: teacher ? "REVIEW" : input.status as QuestionStatus, reviewNote: teacher || input.status==="PUBLISHED" ? null : undefined } });
+    if (!previous) fail("Soal tidak dapat diubah.");
+    if(await tx.quizQuestion.count({where:{questionId,quiz:{OR:[{subjectId:{not:input.subjectId}},{topicId:{not:null},NOT:{topicId:input.topicId||null}}]}}}))fail("Lepaskan soal dari paket sebelum mengubah mata pelajaran atau topiknya.");
+    await tx.question.update({ where: { id: questionId }, data: { imageUrl:input.imageUrl || null, curriculum:input.curriculum || null, semester:input.semester ? Number(input.semester):null, content: input.content, subjectId: input.subjectId, topicId: input.topicId || null, educationLevelId: input.educationLevelId, classId: input.classId || null, questionType:input.questionType, correctAnswer: questionKey(input), explanation: input.explanation, difficulty: input.difficulty, status: input.status==="REVIEW"?"DRAFT":input.status as QuestionStatus, reviewNote: input.status==="PUBLISHED" ? null : undefined } });
     await tx.questionOption.deleteMany({ where: { questionId } });
     const options=questionOptions(input);if(options.length)await tx.questionOption.createMany({ data: options.map(o=>({...o,questionId})) });
-    if(!teacher&&input.status==="PUBLISHED"&&previous?.status!=="PUBLISHED"&&previous?.createdById&&await tx.user.findFirst({where:{id:previous.createdById,role:"TEACHER",disabledAt:null},select:{id:true}})){
-      await tx.notification.create({data:{userId:previous.createdById,title:"Soal diterbitkan",body:input.code+" telah disetujui admin.",href:"/guru/soal"}});
+    if(input.status==="PUBLISHED"&&previous?.status!=="PUBLISHED"&&previous?.createdById&&await tx.user.findFirst({where:{id:previous.createdById,role:"TEACHER",disabledAt:null},select:{id:true}})){
+      await tx.notification.create({data:{userId:previous.createdById,title:"Soal diterbitkan",body:previous.code+" telah diterbitkan admin.",href:"/guru/soal"}});
     }
   });
   await audit(admin.id,"QUESTION_UPDATE",questionId);
-  revalidatePath("/admin"); revalidatePath("/bank-soal"); if (teacher) redirect("/guru/soal?message=Soal+berhasil+diajukan+kembali"); redirect("/admin/soal?message=Soal+berhasil+diperbarui.");
+  revalidatePath("/admin"); revalidatePath("/bank-soal"); redirect("/admin/soal?message=Soal+berhasil+diperbarui.");
 }
 
 export async function deleteResourceAction(formData: FormData) {
   const admin = await requireAdmin();
   const parsed = resourceSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) adminRedirect("Data hapus tidak valid.");
+  if (!parsed.success) redirect(messagePath("/admin","Data hapus tidak valid."));
   const path=parsed.data.resource==="question"?"/admin/soal":parsed.data.resource==="quiz"?"/admin/paket":"/admin/master?tab="+parsed.data.resource;
   const back=(message:string,error=false):never=>redirect(path+(path.includes("?")?"&":"?")+(error?"error":"message")+"="+encodeURIComponent(message));
   try {
@@ -384,7 +377,6 @@ export async function saveQuizAction(_state:{error:string},formData: FormData):P
   const parsed = quizSchema.safeParse({ ...raw, questionIds });
   if (!parsed.success) fail(parsed.error.issues[0]?.message ?? "Paket latihan tidak valid.");
   const input = parsed.data;
-  if(teacher&&input.type!=="PRACTICE")fail("Guru hanya dapat membuat paket latihan.");
   if(input.slug.startsWith("latihan-acak-system-"))fail("Slug ini dicadangkan untuk latihan acak.");
   const startsAt=input.type==="TRYOUT"?parseWibDate(input.startsAt):null;
   const endsAt=input.type==="TRYOUT"?parseWibDate(input.endsAt):null;
@@ -398,14 +390,18 @@ export async function saveQuizAction(_state:{error:string},formData: FormData):P
   }
   const duplicateSlug = await prisma.quiz.findUnique({ where: { slug: input.slug }, select: { id: true } });
   if (duplicateSlug && duplicateSlug.id !== input.id) fail("Slug paket sudah digunakan.");
-  const questions = await prisma.question.findMany({ where: { id: { in: input.questionIds }, status: "PUBLISHED", subjectId:input.subjectId, ...(input.topicId ? {topicId:input.topicId}: {}) }, select: { id: true } });
-  if (questions.length !== input.questionIds.length) fail("Semua soal harus terbit dan sesuai mata pelajaran serta topik.");
-  const data = { title: input.title, slug: input.slug, description: input.description || null, subjectId: input.subjectId, topicId: input.topicId || null, durationMinutes: input.durationMinutes, passingScore: input.passingScore, status: teacher ? "DRAFT" as const : input.status as "DRAFT" | "PUBLISHED", type:input.type,startsAt,endsAt,maxAttempts,premium:false, curriculum:input.curriculum || null, semester:input.semester ? Number(input.semester):null, createdById: admin.id };
+  const data = { title: input.title, slug: input.slug, description: input.description || null, subjectId: input.subjectId, topicId: input.topicId || null, durationMinutes: input.durationMinutes, passingScore: input.passingScore, status: input.status as "DRAFT" | "PUBLISHED", type:input.type,startsAt,endsAt,maxAttempts,premium:false, curriculum:input.curriculum || null, semester:input.semester ? Number(input.semester):null, createdById: admin.id };
   const quiz = await prisma.$transaction(async tx=>{
+    const scope=await getCurriculumScope(tx,admin,true);
+    if(!permitsSubject(scope,input.subjectId))fail(curriculumError);
+    const ids=Prisma.join([...new Set(input.questionIds)].sort().map(id=>Prisma.sql`${id}::uuid`));
+    await tx.$queryRaw`SELECT id FROM questions WHERE id IN (${ids}) ORDER BY id FOR SHARE`;
+    const questions=await tx.question.findMany({where:{id:{in:input.questionIds},status:"PUBLISHED",subjectId:input.subjectId,...(input.topicId?{topicId:input.topicId}:{})},select:{id:true}});
+    if(questions.length!==input.questionIds.length)fail("Semua soal harus terbit dan sesuai mata pelajaran serta topik.");
     if(input.id) {
       await tx.$queryRaw`SELECT id FROM quizzes WHERE id=${input.id}::uuid FOR UPDATE`;
       const previous=await tx.quiz.findUnique({where:{id:input.id}});
-      if(!previous||previous.generatedPractice||(teacher&&(previous.createdById!==admin.id||previous.status!=="DRAFT")))fail("Paket tidak dapat diubah.");
+      if(!previous||previous.generatedPractice||(teacher&&(previous.createdById!==admin.id||!permitsSubject(scope,previous.subjectId))))fail("Paket tidak dapat diubah.");
       if(await tx.quizAttempt.count({where:{quizId:input.id}}))fail("Paket yang sudah dikerjakan tidak dapat diubah. Buat paket baru agar ranking dan jadwal tetap konsisten.");
       // preserve original author
       data.createdById=previous!.createdById??admin.id;
@@ -416,25 +412,54 @@ export async function saveQuizAction(_state:{error:string},formData: FormData):P
     return saved;
   });
   await audit(admin.id,"QUIZ_SAVE",quiz.id);
-  revalidatePath("/bank-soal"); revalidatePath("/admin"); if(teacher) redirect("/guru/paket?message=Paket+disimpan+sebagai+draf"); redirect("/admin/paket?message=Paket+berhasil+disimpan.");
+  revalidatePath("/bank-soal"); revalidatePath("/admin"); revalidatePath("/tryout"); if(teacher) redirect("/guru/paket?message="+encodeURIComponent(input.status==="PUBLISHED"?"Paket disimpan dan diterbitkan.":"Paket disimpan sebagai draf.")); redirect("/admin/paket?message=Paket+berhasil+disimpan.");
   }catch(error){if(error instanceof QuizEditorError)return {error:error.message};if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==="P2002")return {error:"Alamat paket sudah digunakan. Ganti slug URL."};throw error;}
 }
 
 const userRoleSchema = z.enum(["STUDENT", "TEACHER", "ADMIN"]);
 
 export async function updateQuizStatusAction(formData: FormData) {
-  const admin=await requireAdmin();
-  const id = String(formData.get("id") ?? "");
-  const status = String(formData.get("status") ?? "");
-  if (!z.string().uuid().safeParse(id).success || !z.enum(["DRAFT", "PUBLISHED"]).safeParse(status).success) redirect(messagePath("/admin/paket","Status paket tidak valid."));
-  if(status==="PUBLISHED"){
-    const quiz=await prisma.quiz.findUnique({where:{id},include:{quizQuestions:{include:{question:true}}}});
-    if(!quiz||!quiz.quizQuestions.length||quiz.quizQuestions.some(r=>r.question.status!=="PUBLISHED"||r.question.subjectId!==quiz.subjectId||(quiz.topicId&&r.question.topicId!==quiz.topicId)))redirect(messagePath("/admin/paket","Paket belum memiliki soal terbit yang sesuai."));
-  }
-  await prisma.quiz.update({ where: { id, generatedPractice:false }, data: { status: status as "DRAFT" | "PUBLISHED" } });
-  await audit(admin.id,"UPDATEQUIZSTATUS");
-  revalidatePath("/admin"); revalidatePath("/admin/paket"); revalidatePath("/bank-soal");
-  redirect("/admin/paket?message=Status+paket+berhasil+diperbarui.");
+  const actor=await requireUser();
+  if(actor.role!=="ADMIN"&&actor.role!=="TEACHER")redirect("/dashboard");
+  const path=actor.role==="TEACHER"?"/guru/paket":"/admin/paket";
+  const parsed=z.object({id:z.string().uuid(),status:z.enum(["DRAFT","PUBLISHED"])}).safeParse(Object.fromEntries(formData));
+  if(!parsed.success)redirect(messagePath(path,"Status paket tidak valid."));
+  const {id,status}=parsed.data;
+  const changed=await prisma.$transaction(async tx=>{
+    const scope=await getCurriculumScope(tx,actor,true);
+    await tx.$queryRaw`SELECT id FROM quizzes WHERE id=${id}::uuid FOR UPDATE`;
+    const quiz=await tx.quiz.findFirst({where:{id,generatedPractice:false,...(actor.role==="TEACHER"?{createdById:actor.id}:{})},include:{quizQuestions:{include:{question:true}}}});
+    if(!quiz||!permitsSubject(scope,quiz.subjectId))return false;
+    if(status==="PUBLISHED"&&(!quiz.quizQuestions.length||quiz.quizQuestions.some(r=>r.question.status!=="PUBLISHED"||r.question.subjectId!==quiz.subjectId||(quiz.topicId&&r.question.topicId!==quiz.topicId))))return false;
+    await tx.quiz.update({where:{id},data:{status}});
+    await tx.auditLog.create({data:{actorId:actor.id,action:"UPDATEQUIZSTATUS",resourceId:id}});
+    return true;
+  });
+  if(!changed)redirect(messagePath(path,"Paket tidak dapat diubah. Periksa penugasan dan soal terbitnya."));
+  revalidatePath("/admin");revalidatePath("/guru/paket");revalidatePath("/bank-soal");revalidatePath("/tryout");
+  redirect(path+"?message=Status+paket+berhasil+diperbarui.");
+}
+
+export async function deleteTeacherQuiz(form:FormData){
+ const actor=await requireUser();if(actor.role!=="TEACHER")redirect("/dashboard");
+ const id=z.string().uuid().safeParse(form.get("id"));
+ const path="/guru/paket";
+ if(!id.success)redirect(messagePath(path,"Paket tidak valid."));
+ let removed=false;
+ try{
+  removed=await prisma.$transaction(async tx=>{
+   const scope=await getCurriculumScope(tx,actor,true);
+   await tx.$queryRaw`SELECT id FROM quizzes WHERE id=${id.data}::uuid FOR UPDATE`;
+   const quiz=await tx.quiz.findFirst({where:{id:id.data,createdById:actor.id,generatedPractice:false,attempts:{none:{}},learningTasks:{none:{}}},select:{id:true,subjectId:true}});
+   if(!quiz||!permitsSubject(scope,quiz.subjectId))return false;
+   await tx.quiz.delete({where:{id:quiz.id}});
+   await tx.auditLog.create({data:{actorId:actor.id,action:"QUIZ_DELETE",resourceId:quiz.id}});
+   return true;
+  });
+ }catch{redirect(messagePath(path,"Paket masih digunakan dan tidak dapat dihapus."));}
+ if(!removed)redirect(messagePath(path,"Paket tidak dapat dihapus karena riwayat atau hak akses."));
+ revalidatePath("/guru/paket");revalidatePath("/bank-soal");revalidatePath("/tryout");
+ redirect(path+"?message=Paket+berhasil+dihapus.");
 }
 
 const adminUserSchema = registerSchema.extend({ role: userRoleSchema });
@@ -459,8 +484,8 @@ export async function updateUserRoleAction(formData: FormData) {
     adminUsersRedirect("Akun admin aktif tidak dapat diturunkan perannya.", "error");
   }
   await prisma.$transaction(async tx=>{
-    await tx.user.update({ where: { id }, data: { role: parsedRole.data } });
-    if(parsedRole.data!=="TEACHER")await tx.teacherAssignment.deleteMany({where:{teacherId:id}});
+    await tx.user.update({ where: { id }, data: { role: parsedRole.data, ...(parsedRole.data!=="TEACHER"?{teacherAllCurriculum:false}:{}) } });
+    if(parsedRole.data!=="TEACHER"){await tx.teacherAssignment.deleteMany({where:{teacherId:id}});await tx.teacherCurriculum.deleteMany({where:{teacherId:id}});}
     if(parsedRole.data!=="STUDENT")await tx.teacherAssignment.deleteMany({where:{studentId:id}});
   });
   await prisma.authSession.deleteMany({where:{userId:id}});
@@ -493,7 +518,8 @@ export async function createAdminUserAction(formData: FormData) {
   if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
     adminUsersRedirect("Email sudah digunakan.", "error");
   }
-  const education = await getUserEducationData(data.educationLevelId || "", data.classId || "");
+  const education = await getUserEducationData(data.role==="STUDENT"?data.educationLevelId||"":"", data.role==="STUDENT"?data.classId||"":"");
+  const curriculum=await readCurriculumSelection(prisma,formData,data.role).catch(()=>adminUsersRedirect("Penugasan guru tidak valid.","error"));
   try {
     await prisma.user.create({
       data: {
@@ -502,6 +528,8 @@ export async function createAdminUserAction(formData: FormData) {
         passwordHash: await bcrypt.hash(data.password, 12),
         role: data.role as UserRole,
         ...education,
+        teacherAllCurriculum:curriculum.all,
+        teacherCurriculum:{create:curriculum.subjectIds.map(subjectId=>({subjectId}))},
       },
     });
   } catch (error) {
@@ -526,7 +554,8 @@ export async function updateAdminUserAction(formData: FormData) {
   if (data.id === admin.id && data.role !== UserRole.ADMIN) {
     adminUsersRedirect("Akun admin aktif tidak dapat diturunkan perannya.", "error");
   }
-  const education = await getUserEducationData(data.educationLevelId || "", data.classId || "");
+  const education = await getUserEducationData(data.role==="STUDENT"?data.educationLevelId||"":"", data.role==="STUDENT"?data.classId||"":"");
+  const curriculum=await readCurriculumSelection(prisma,formData,data.role).catch(()=>adminUsersRedirect("Penugasan guru tidak valid.","error"));
   const passwordHash = data.password ? await bcrypt.hash(data.password, 12) : undefined;
   const prior=await prisma.user.findUniqueOrThrow({where:{id:data.id},select:{email:true}});
   try {
@@ -538,6 +567,8 @@ export async function updateAdminUserAction(formData: FormData) {
         email,
         role: data.role as UserRole,
         ...education,
+        teacherAllCurriculum:curriculum.all,
+        teacherCurriculum:{deleteMany:{},create:curriculum.subjectIds.map(subjectId=>({subjectId}))},
         ...(passwordHash ? { passwordHash } : {}),
         ...(prior.email!==email ? {emailVerifiedAt:null}:{}),
       },

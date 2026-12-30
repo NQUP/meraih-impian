@@ -30,11 +30,11 @@ export const bulkRequestSchema=z.object({
 });
 export type BulkRequest=z.infer<typeof bulkRequestSchema>;
 export function isBulkActionAllowed(scope:BulkScope,action:BulkAction){
- return scope==="admin"?action==="publish"||action==="revision":action==="submit"||action==="delete";
+ return scope==="admin"?action==="publish"||action==="revision":action==="submit"||action==="publish"||action==="delete";
 }
 export function questionListWhere(scope:BulkScope,filter:BulkFilter,userId:string):Prisma.QuestionWhereInput{
  const search=filter.q?{OR:[{code:{contains:filter.q,mode:"insensitive" as const}},{content:{contains:filter.q,mode:"insensitive" as const}}]}:{};
- return scope==="admin"?{status:"REVIEW",...(filter.topic?{topicId:filter.topic}:{}),...search}:{createdById:userId,...(filter.subject?{subjectId:filter.subject}:{}),...(filter.status?{status:filter.status}:{}),...search};
+ return scope==="admin"?{status:filter.status||"PUBLISHED",...(filter.topic?{topicId:filter.topic}:{}),...search}:{createdById:userId,...(filter.subject?{subjectId:filter.subject}:{}),...(filter.status?{status:filter.status}:{}),...search};
 }
 export function eligibleQuestionWhere(scope:BulkScope,filter:BulkFilter,userId:string):Prisma.QuestionWhereInput{
  const base=questionListWhere(scope,filter,userId);
@@ -52,6 +52,7 @@ export function bulkReturnPath(scope:BulkScope,filter:BulkFilter,message:string)
  const params=new URLSearchParams();
  if(filter.q)params.set("q",filter.q);
  if(scope==="admin"&&filter.topic)params.set("topic",filter.topic);
+ if(scope==="admin"&&filter.status)params.set("status",filter.status);
  if(scope==="teacher"){
   if(filter.subject)params.set("subject",filter.subject);
   if(filter.status)params.set("status",filter.status);

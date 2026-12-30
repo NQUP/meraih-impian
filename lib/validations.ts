@@ -15,7 +15,7 @@ export const loginSchema = z.object({
 });
 
 export const questionSchema = z.object({
-  code: z.string().trim().min(3).max(64),
+  code: z.string().trim().max(64).optional(),
   content: z.string().trim().min(10).max(10000),
   imageUrl:z.string().max(2000).refine(v=>v==="" || /^https:\/\//i.test(v) || /^\/api\/media\/[a-f0-9-]{36}$/.test(v),"URL gambar harus HTTPS").optional(),
   curriculum:z.string().trim().max(80).optional(),

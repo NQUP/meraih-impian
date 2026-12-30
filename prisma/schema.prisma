@@ -89,6 +89,7 @@ model Subject {
   topics         Topic[]
   questions      Question[]
   quizzes        Quiz[]
+  teacherCurriculum TeacherCurriculum[]
 
   @@unique([educationLevelId, classId, name])
   @@index([educationLevelId])
@@ -190,6 +191,8 @@ model User {
   emailVerifiedAt DateTime? @map("email_verified_at")
   dailyGoal      Int @default(20) @map("daily_goal")
   disabledAt DateTime? @map("disabled_at")
+  teacherAllCurriculum Boolean @default(false) @map("teacher_all_curriculum")
+  teacherCurriculum TeacherCurriculum[]
   assignedStudents TeacherAssignment[] @relation("TeacherAssignments")
   assignedTeachers TeacherAssignment[] @relation("StudentAssignments")
   quizFavorites QuizFavorite[]
@@ -559,4 +562,17 @@ model ProfileAvatar {
   updatedAt DateTime @updatedAt @map("updated_at")
   user User @relation(fields:[userId], references:[id], onDelete:Cascade)
   @@map("profile_avatars")
+}
+
+
+// Scope is tied to the existing subject (including its level and class).
+model TeacherCurriculum {
+  teacherId String @map("teacher_id") @db.Uuid
+  subjectId String @map("subject_id") @db.Uuid
+  teacher User @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@id([teacherId, subjectId])
+  @@index([subjectId])
+  @@map("teacher_curriculum")
 }

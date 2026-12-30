@@ -35,7 +35,7 @@ export default async function AdminPage({searchParams}:{searchParams:Promise<Par
     prisma.quizAttempt.findMany({where:{status:"COMPLETED",completedAt:{gte:new Date(dayKey(days[0])+"T00:00:00+07:00")}},select:{completedAt:true}}),
     prisma.educationLevel.findMany({orderBy:{sortOrder:"asc"},select:{id:true,name:true}}),
     prisma.user.groupBy({by:["educationLevelId"],where:{role:"STUDENT"},_count:{_all:true}}),
-    prisma.question.count({where:{status:"REVIEW"}}),
+    prisma.question.count({where:{status:"DRAFT"}}),
     prisma.questionReport.count({where:{resolvedAt:null}}),
     prisma.quiz.count({where:{generatedPractice:false,status:"DRAFT"}}),
     prisma.question.findMany({orderBy:{updatedAt:"desc"},take:5,select:{id:true,code:true,content:true,status:true,subject:{select:{name:true}},educationLevel:{select:{name:true}}}}),
@@ -43,7 +43,7 @@ export default async function AdminPage({searchParams}:{searchParams:Promise<Par
   const chart=days.map(day=>({label:day.toLocaleDateString("id-ID",{weekday:"short",timeZone:wib}),count:activity.filter(a=>a.completedAt&&dayKey(a.completedAt)===dayKey(day)).length}));
   const month=now.toLocaleDateString("id-ID",{month:"long",year:"numeric",timeZone:wib});
   const tasks=[
-    {label:"Soal menunggu review",value:reviewCount,href:"/admin/review"},
+    {label:"Draf soal",value:reviewCount,href:"/admin/review?status=DRAFT"},
     {label:"Laporan soal belum selesai",value:reports,href:"/admin/laporan-soal"},
     {label:"Paket masih draf",value:draftPackages,href:"/admin/paket"},
   ];

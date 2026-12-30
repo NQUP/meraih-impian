@@ -24,6 +24,7 @@ export function parseCsv(text:string):string[][] {
 }
 export const legacyQuestionHeaders=["code","content","optionA","optionB","optionC","optionD","correctAnswer","explanation","difficulty","semester","curriculum"] as const;
 export const questionHeaders=[...legacyQuestionHeaders,"questionType","optionE"] as const;
+export const automaticQuestionHeaders=questionHeaders.filter(h=>h!=="code");
 export function csvCell(value:unknown){
   let s=String(value??"");
   if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;

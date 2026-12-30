@@ -47,7 +47,7 @@ export function ImportQuestionForm({subjects,topics,action,previewUrl}:{
    if(rev===revision.current)setError(e instanceof Error?e.message:"Validasi gagal.");
   }finally{previewGate.current.release();setBusy(false);}
  }
- if(!subjects.length)return <p className="alert alert-info">Mata pelajaran belum tersedia. Hubungi admin untuk menambahkan data master.</p>;
+ if(!subjects.length)return <p className="alert alert-info">Mata pelajaran belum tersedia. Hubungi admin untuk menambahkan data master atau penugasan.</p>;
  return <MutationForm ref={form} action={action} className="form-grid question-import-form" onChange={changed} onSubmit={e=>{if(!rows.length||busy)e.preventDefault();}}>
   <div className="field"><label htmlFor="import-level">Jenjang</label><select id="import-level" className="form-select" value={level} required onChange={e=>{setLevel(e.target.value);setClass("");setSubject("");setTopic("");}}>
    <option value="">Pilih jenjang</option>{levels.map(([id,name])=><option key={id} value={id}>{name}</option>)}
@@ -61,6 +61,7 @@ export function ImportQuestionForm({subjects,topics,action,previewUrl}:{
   <div className="field field-wide"><label htmlFor="import-topic">Topik (opsional)</label><select id="import-topic" className="form-select" name="topicId" value={topic} onChange={e=>setTopic(e.target.value)} disabled={!subject}>
    <option value="">Tanpa topik</option>{topics.filter(t=>t.subjectId===subject).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
   </select></div>
+  <div className="field field-wide"><label htmlFor="import-status">Status setelah impor</label><select id="import-status" name="status" className="form-select"><option value="DRAFT">Simpan sebagai draf</option><option value="PUBLISHED">Terbitkan langsung</option></select></div>
   <div className="field field-wide question-import-file"><label htmlFor="import-file">File soal</label><input id="import-file" className="form-control" name="file" type="file" accept=".csv,.xlsx" required aria-describedby="question-import-file-help"/><small id="question-import-file-help" className="text-slate-500">Excel (.xlsx) atau CSV UTF-8 · Maksimal 200 soal / 500 KB.<br/>Hapus atau ganti baris contoh sebelum mengunggah file.</small></div>
   <div className="field-wide question-import-actions">
    <button className={`btn ${rows.length?"btn-outline-secondary":"btn-primary"}`} type="button" onClick={()=>void preview()} disabled={busy||!subject} aria-busy={busy}><PendingLabel pending={busy} pendingText="Memeriksa file…"><i className="fa-solid fa-file-circle-check me-1" aria-hidden="true"/> {rows.length?"Validasi ulang":"Validasi & pratinjau"}</PendingLabel></button>

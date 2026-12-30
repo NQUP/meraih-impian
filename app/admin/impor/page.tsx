@@ -15,7 +15,7 @@ export default async function ImportPage({searchParams}:{searchParams:Promise<{e
   ]);
 
   return <div className="dashboard-page question-import-page">
-    <DashboardHeading title="Impor bank soal" description="Tambahkan banyak soal sekaligus dari Excel atau CSV. Soal masuk antrean review sebelum diterbitkan." actions={
+    <DashboardHeading title="Impor bank soal" description="Tambahkan banyak soal sekaligus dari Excel atau CSV. Simpan draf atau terbitkan langsung." actions={
       <Link href="/admin/soal" className="btn btn-outline-secondary btn-sm"><i className="fa-solid fa-arrow-left mr-2" aria-hidden="true"/>Manajemen soal</Link>
     }/>
     {p.error?<p role="alert" className="alert alert-danger">{p.error}</p>:p.success?<p role="status" className="alert alert-success">{p.success} soal berhasil diimpor.</p>:null}

@@ -11,7 +11,7 @@ export const workspace = {
       link("Dashboard","/admin","fa-gauge-high"),
       {label:"Konten pembelajaran",icon:"fa-book-open",children:[
         link("Bank soal","/admin/soal","fa-book-open"),
-        link("Review soal","/admin/review","fa-list-check"),
+        link("Moderasi soal","/admin/review","fa-list-check"),
         link("Impor soal","/admin/impor","fa-file-import"),
         link("Materi","/admin/materi","fa-book"),
         link("Paket & tryout","/admin/paket","fa-layer-group",["/admin/voucher"]),
@@ -35,7 +35,7 @@ export const workspace = {
         link("Manajemen soal","/guru/soal","fa-book-open"),
         link("Impor soal","/guru/impor","fa-file-import"),
         link("Materi","/guru/materi","fa-book"),
-        link("Paket latihan","/guru/paket","fa-layer-group"),
+        link("Paket & tryout","/guru/paket","fa-layer-group"),
       ]},
       {label:"Bimbingan",icon:"fa-users",children:[
         link("Kelas bimbingan","/guru/kelas","fa-users"),

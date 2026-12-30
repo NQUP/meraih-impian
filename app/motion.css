@@ -90,3 +90,12 @@ button[aria-busy=true] {cursor:progress;}
  .workspace-main > .dashboard-page,.mi-route-enter,dialog[open],.mi-dialog-enter {animation:none!important;}
  .workspace-subnav-collapse,.workspace-account-dropdown,.workspace-sidebar-modern,.workspace-mobile-backdrop {transition:none!important;}
 }
+
+/* SweetAlert2 uses Bootstrap buttons and follows the active workspace theme. */
+.swal2-container { z-index: 2000 !important; }
+.mi-alert-popup { font-family: inherit; }
+.swal2-popup .swal2-title { font-size: 1.35rem; font-weight: 650; }
+.swal2-popup .swal2-html-container { font-size: 0.95rem; line-height: 1.6; }
+@media (prefers-reduced-motion: reduce) {
+  .swal2-popup, .swal2-container { animation: none !important; }
+}

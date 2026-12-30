@@ -1,4 +1,5 @@
 "use client";
+import {ActionErrorAlert} from "@/components/action-feedback";
 import {MutationForm} from "@/components/mutation-form";
 import {useActionState,useState} from "react";
 import Link from "next/link";
@@ -18,7 +19,7 @@ export function BulkPackageForm({options,total,rows}:{options:BulkPackageOptions
  const count=chosen.reduce((n,r)=>n+r.count,0);
  function toggle(key:string,checked:boolean){setSelected(old=>{const next=new Set(old);if(checked)next.add(key);else next.delete(key);return next;});}
  function statusChange(value:"DRAFT"|"PUBLISHED"){setStatus(value);if(value==="DRAFT")setSelected(old=>new Set(rows.filter(r=>r.kind==="new"&&old.has(r.key)).map(r=>r.key)));}
- return <MutationForm action={action} className="mt-4 space-y-4">
+ return <MutationForm action={action} className="mt-4 space-y-4"><ActionErrorAlert state={state}/>
  <input type="hidden" name="level" value={options.level}/><input type="hidden" name="size" value={options.size}/>
  <DashboardPanel title="Pratinjau paket" description={total+" soal belum masuk paket latihan yang siap digunakan."}>
  {!rows.length?<DashboardEmpty title="Tidak ada paket baru yang perlu dibuat" description="Soal terbit yang memenuhi syarat sudah masuk paket latihan atau belum tersedia." action={<Link href="/admin/paket" className="btn btn-outline-primary btn-sm">Lihat daftar paket</Link>}/>:<>

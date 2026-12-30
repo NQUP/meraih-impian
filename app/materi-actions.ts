@@ -1,5 +1,6 @@
 "use server";
 
+import {getCurriculumScope,permitsSubject,curriculumError} from "@/lib/teacher-curriculum";
 import { Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -30,17 +31,19 @@ export async function saveMaterial(form: FormData) {
   const parsed = materialInput.safeParse(Object.fromEntries(form));
   if (!parsed.success) return fail("Periksa judul, topik, ringkasan, isi, dan contoh soal.");
   const { id, topicId, title, summary, content, example, status, reviewNote } = parsed.data;
-  const topic = await prisma.topic.findUnique({ where: { id: topicId }, select: { id: true } });
+  const topic = await prisma.topic.findUnique({ where: { id: topicId }, select: { id: true,subjectId:true } });
   if (!topic) return fail("Topik tidak ditemukan.");
   const nextStatus = teacher ? "REVIEW" : status;
   const data = { topicId, title, summary, content, example, status: nextStatus, reviewNote: nextStatus === "DRAFT" && !teacher ? reviewNote || null : null } as const;
   let saved: string | null;
   try {
     saved = await prisma.$transaction(async tx => {
+      const scope=await getCurriculumScope(tx,user,true);
+      if(!permitsSubject(scope,topic.subjectId))throw new Error(curriculumError);
       if (id) {
         await tx.$queryRaw`SELECT id FROM learning_materials WHERE id=${id}::uuid FOR UPDATE`;
-        const previous = await tx.learningMaterial.findUnique({ where: { id } });
-        if (!previous || (teacher && (previous.authorId !== user.id || previous.status === "PUBLISHED"))) return null;
+        const previous = await tx.learningMaterial.findUnique({ where: { id },include:{topic:{select:{subjectId:true}}} });
+        if (!previous || (teacher && (previous.authorId !== user.id || previous.status === "PUBLISHED" || !permitsSubject(scope,previous.topic.subjectId)))) return null;
         const material = await tx.learningMaterial.update({ where: { id }, data });
         if(!teacher&&previous.authorId&&previous.status!==nextStatus&&(nextStatus==="PUBLISHED"||nextStatus==="DRAFT")){
           const author=await tx.user.findFirst({where:{id:previous.authorId,role:"TEACHER",disabledAt:null},select:{id:true}});
@@ -55,6 +58,7 @@ export async function saveMaterial(form: FormData) {
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return fail("Topik sudah memiliki materi. Pilih topik lain.");
+    if(error instanceof Error&&error.message===curriculumError)return fail(curriculumError);
     throw error;
   }
   if (!saved) return fail("Materi tidak dapat diubah.");

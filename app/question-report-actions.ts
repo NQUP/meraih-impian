@@ -30,8 +30,8 @@ export async function reportQuestion(form:FormData){
 export async function resolveQuestionReport(form:FormData){
   const admin=await requireAdmin();
   const parsed=z.object({id:z.string().uuid(),resolution:z.string().trim().min(5).max(500)}).safeParse(Object.fromEntries(form));
-  if(!parsed.success)redirect("/admin/laporan-soal?message=Catatan+penyelesaian+wajib+diisi");
+  if(!parsed.success)redirect("/admin/laporan-soal?error=Catatan+penyelesaian+wajib+diisi");
   const updated=await prisma.questionReport.updateMany({where:{id:parsed.data.id,resolvedAt:null},data:{resolvedAt:new Date(),resolution:parsed.data.resolution}});
   if(updated.count)await audit(admin.id,"QUESTION_REPORT_RESOLVE",parsed.data.id);
-  redirect("/admin/laporan-soal?message=Laporan+ditandai+selesai");
+  redirect(updated.count?"/admin/laporan-soal?message=Laporan+ditandai+selesai":"/admin/laporan-soal?error=Laporan+sudah+diubah");
 }

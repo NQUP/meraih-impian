@@ -15,16 +15,17 @@ export default async function EditAdminUserPage({ params }: { params: Promise<{ 
   const admin=await requireAdmin();
   const { id } = await params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
-  const [user, levels, classes] = await Promise.all([
-    prisma.user.findUnique({ where: { id }, select: { id: true, name: true, email: true, role: true, educationLevelId: true, classId: true, disabledAt:true } }),
+  const [user, levels, classes, subjects] = await Promise.all([
+    prisma.user.findUnique({ where: { id }, select: { id: true, name: true, email: true, role: true, educationLevelId: true, classId: true, disabledAt:true,teacherAllCurriculum:true,teacherCurriculum:{select:{subjectId:true}} } }),
     prisma.educationLevel.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
     prisma.class.findMany({ include: { educationLevel: { select: { name: true } } }, orderBy: [{ educationLevel: { sortOrder: "asc" } }, { sortOrder: "asc" }] }),
+    prisma.subject.findMany({select:{id:true,name:true,educationLevel:{select:{name:true}},class:{select:{name:true}}},orderBy:[{educationLevel:{sortOrder:"asc"}},{class:{sortOrder:"asc"}},{name:"asc"}]}),
   ]);
   if (!user) notFound();
   const assignments=user.role==="TEACHER"?await prisma.teacherAssignment.findMany({where:{teacherId:user.id},include:{student:{select:{id:true,name:true}}}}):[];
   const students=user.role==="TEACHER"?await prisma.user.findMany({where:{role:"STUDENT",disabledAt:null},select:{id:true,name:true,email:true},take:250,orderBy:{name:"asc"}}):[];
   return <div className="dashboard-page max-w-4xl"><BackLink href="/admin/pengguna">Pengguna</BackLink><DashboardHeading title="Edit pengguna" description={user.name} actions={<StatusBadge status={user.disabledAt?"DISABLED":"ACTIVE"}/>}/>
-    <DashboardPanel title="Informasi akun"><AdminUserForm action={updateAdminUserAction} levels={levels} classes={classes} user={user}/></DashboardPanel>
+    <DashboardPanel title="Informasi akun"><AdminUserForm action={updateAdminUserAction} levels={levels} classes={classes} subjects={subjects} user={user}/></DashboardPanel>
     {user.role==="TEACHER"&&<DashboardPanel title="Siswa bimbingan" description="Hubungkan siswa dengan guru agar guru dapat melihat perkembangan belajar." className="mt-4">
       {students.filter(s=>!assignments.some(a=>a.studentId===s.id)).length?<MutationForm action={manageAssignment} className="workspace-filter"><input type="hidden" name="teacherId" value={id}/><label><span className="form-label">Siswa</span><select className="form-select" name="studentId" required defaultValue=""><option value="">Pilih siswa</option>{students.filter(s=>!assignments.some(a=>a.studentId===s.id)).map(s=><option value={s.id} key={s.id}>{s.name} · {s.email}</option>)}</select></label><div className="workspace-filter-actions"><SubmitButton className="btn btn-primary" pendingText="Menambahkan…">Tambahkan</SubmitButton></div></MutationForm>:<p className="text-sm text-slate-500 mb-3">Tidak ada siswa aktif lain yang dapat ditambahkan.</p>}
       {assignments.length?<div className="dashboard-list">{assignments.map(a=><div key={a.studentId} className="dashboard-list-row"><span className="min-w-0">{a.student.name}</span><ConfirmSubmit action={manageAssignment} fields={{teacherId:id,studentId:a.studentId,remove:"1"}} title="Hapus penugasan?" label="Lepaskan" description="Siswa tidak lagi menjadi siswa bimbingan guru ini dan akan dilepas dari kelas bimbingannya."/></div>)}</div>:<p className="text-sm text-slate-500">Belum ada siswa bimbingan.</p>}

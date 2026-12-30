@@ -25,7 +25,7 @@ async function main(){
         if(new Set(options).size!==4)throw new Error("Opsi duplikat: "+code);
         const rotation=(i+lesson.grade)%4;
         const ordered=[...options.slice(rotation),...options.slice(0,rotation)];
-        await tx.question.create({data:{code,content:prompt,explanation,correctAnswer:labels[ordered.indexOf(answer)],topicId:topic.id,subjectId:subject.id,educationLevelId:level.id,classId:cls.id,difficulty:1,status:"REVIEW",options:{create:ordered.map((v,j)=>({label:labels[j],content:v,isCorrect:v===answer,sortOrder:j+1}))}}});
+        await tx.question.create({data:{code,content:prompt,explanation,correctAnswer:labels[ordered.indexOf(answer)],topicId:topic.id,subjectId:subject.id,educationLevelId:level.id,classId:cls.id,difficulty:1,status:"DRAFT",options:{create:ordered.map((v,j)=>({label:labels[j],content:v,isCorrect:v===answer,sortOrder:j+1}))}}});
         questions++;
       }
     });
