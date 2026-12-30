@@ -1,7 +1,6 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -9,31 +8,6 @@ import { audit } from "@/lib/audit";
 
 const root = "/admin/review";
 const back = (message:string) => redirect(root+"?message="+encodeURIComponent(message));
-
-export async function publishReviewedQuestions(form: FormData) {
-  const admin = await requireAdmin();
-  const parsed = z.array(z.string().uuid()).min(1).max(25).safeParse(form.getAll("ids"));
-  if(!parsed.success) back("Pilih 1 sampai 25 soal yang sudah diperiksa.");
-  const ids=[...new Set(parsed.data!)];
-  const published=await prisma.$transaction(async tx=>{
-    // Review queue includes saved version timestamp; refuse stale selections.
-    let count=0;
-    for(const id of ids){
-      const date=z.string().datetime().safeParse(form.get("version-"+id));
-      if(!date.success)continue;
-      const change=await tx.question.updateMany({where:{id,status:"REVIEW",updatedAt:new Date(date.data)},data:{status:"PUBLISHED",reviewNote:null}});
-      if(change.count){
-        const q=await tx.question.findUniqueOrThrow({where:{id},select:{createdById:true,code:true}});
-        if(q.createdById&&await tx.user.findFirst({where:{id:q.createdById,role:"TEACHER",disabledAt:null},select:{id:true}}))await tx.notification.create({data:{userId:q.createdById,title:"Soal diterbitkan",body:q.code+" telah disetujui admin.",href:"/guru/soal"}});
-        await tx.auditLog.create({data:{actorId:admin.id,action:"QUESTION_REVIEW_PUBLISH",resourceId:id}});
-        count++;
-      }
-    }
-    return count;
-  });
-  revalidatePath("/bank-soal");
-  back(published+" soal diterbitkan. "+(ids.length-published)+" tidak berubah (sudah ditinjau atau versi berubah).");
-}
 
 export async function requestQuestionRevision(form:FormData){
   const admin=await requireAdmin();

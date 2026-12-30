@@ -72,3 +72,9 @@ Gunakan `pg_dump -Fc -d meraih_impian -f meraih_impian.backup` dengan kredensial
 - Siswa dapat membuat latihan acak gratis dari soal Published berdasarkan pelajaran, topik, kesulitan, semester, kurikulum, dan jumlah (1–30). Selesaikan sesi acak sebelumnya sebelum memulai sesi baru. Sesi pribadi bukan paket publik; snapshot memastikan hasil tetap konsisten. Soal pada tryout Published yang belum berakhir atau tanpa tanggal berakhir tidak masuk generator.
 - Agenda tryout menggunakan WIB dan dapat ditelusuri per bulan serta status.
 - Tambahan 60 soal orisinal campuran (15 kombinasi jenjang/kelas), tanpa klaim kesesuaian kurikulum resmi: set `SEED_REVIEW_BANK=true` lalu jalankan `npm run seed:mixed` setelah data master tersedia. Soal baru berstatus REVIEW, tidak menimpa soal yang sudah ada. Total dataset starter: 261 soal jika seluruh seed dijalankan. Target 5.000 masih memerlukan penulisan dan review bertahap.
+
+### Pilihan massal soal
+- Di Admin → Review soal, gunakan **Pilih semua di halaman ini** atau **Pilih semua ... sesuai filter**, lalu terbitkan atau kembalikan untuk revisi dengan catatan yang sama. Filter kode/isi dan topik tetap berlaku.
+- Di Guru → Manajemen soal, pilih **draf milik sendiri** untuk diajukan ke admin atau dihapus. Soal yang telah diajukan atau terbit tidak dapat diproses guru melalui fitur massal.
+- Maksimal 5.000 soal per operasi; pemilihan seluruh filter memuat ID dan versi terbaru, sedangkan versi soal yang sudah tampil tetap dipertahankan. Jika versi/status/kepemilikan berubah, soal tersebut dilewati. Konfirmasi diperlukan; perpindahan halaman/filter mengosongkan pilihan. Soal yang terhubung dengan paket, tugas, atau riwayat siswa tidak dihapus.
+- Proses dilakukan dalam transaksi dan dicatat per soal di audit log. Notifikasi hasil massal dikelompokkan per penerima.

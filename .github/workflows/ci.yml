@@ -38,7 +38,7 @@ jobs:
           SEED_REVIEW_BANK: "true"
       - run: npm run typecheck
       - run: npm test
-      - run: node --import tsx --test tests/guided-learning.integration.ts
+      - run: node --import tsx --test tests/guided-learning.integration.ts tests/question-bulk.integration.ts
         env:
           RUN_DB_INTEGRATION: "1"
       - run: npm run lint
