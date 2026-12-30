@@ -1,9 +1,11 @@
-import Link from "next/link";
+
 import { notFound } from "next/navigation";
 import { setUserDisabled, manageAssignment } from "@/app/admin/pengguna/actions";
-import { updateAdminUserAction } from "@/app/actions";
+import { updateAdminUserAction,deleteUserAction } from "@/app/actions";
 import { AdminUserForm } from "@/components/admin-user-form";
-import { PageIntro } from "@/components/page-intro";
+import {DashboardHeading,DashboardPanel} from "@/components/dashboard-ui";
+import {BackLink,StatusBadge} from "@/components/workspace-controls";
+import {ConfirmSubmit} from "@/components/confirm-submit";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -19,13 +21,12 @@ export default async function EditAdminUserPage({ params }: { params: Promise<{ 
   if (!user) notFound();
   const assignments=user.role==="TEACHER"?await prisma.teacherAssignment.findMany({where:{teacherId:user.id},include:{student:{select:{id:true,name:true}}}}):[];
   const students=user.role==="TEACHER"?await prisma.user.findMany({where:{role:"STUDENT",disabledAt:null},select:{id:true,name:true,email:true},take:250,orderBy:{name:"asc"}}):[];
-  return <>
-    <PageIntro eyebrow="Manajemen pengguna" title="Edit pengguna" description={`Perbarui profil, peran, jenjang, atau kelas untuk ${user.name}.`} crumbs={[{ label: "Pengguna", href: "/admin?tab=users" }, { label: "Edit pengguna" }]} />
-    <section className="content-section"><div className="admin-content"><section className="admin-panel">
-      <AdminUserForm action={updateAdminUserAction} levels={levels} classes={classes} user={user} />
-      {admin.id!==user.id&&<form action={setUserDisabled} className="mt-6"><input type="hidden" name="id" value={id}/><input type="hidden" name="disabled" value={user.disabledAt?"false":"true"}/><button className={user.disabledAt?"btn btn-primary":"btn btn-outline-danger"}>{user.disabledAt?"Aktifkan akun":"Nonaktifkan akun"}</button></form>}
-      {user.role==="TEACHER"&&<section className="mt-9"><h2 className="text-xl font-bold">Siswa bimbingan</h2><p className="my-3 text-sm text-slate-500">Guru hanya dapat melihat perkembangan siswa yang ditugaskan.</p><form action={manageAssignment} className="form-grid"><input type="hidden" name="teacherId" value={id}/><label className="field"><span>Siswa</span><select className="form-select" name="studentId" required>{students.map(s=><option value={s.id} key={s.id}>{s.name} · {s.email}</option>)}</select></label><button className="btn btn-primary w-fit">Tambahkan</button></form>{assignments.map(a=><form key={a.studentId} action={manageAssignment} className="mt-3 flex justify-between gap-2"><input type="hidden" name="teacherId" value={id}/><input type="hidden" name="studentId" value={a.studentId}/><input type="hidden" name="remove" value="1"/><span>{a.student.name}</span><button className="btn btn-outline-danger btn-sm">Hapus penugasan</button></form>)}</section>}
-      <Link className="btn btn-outline-secondary w-fit" href="/admin?tab=users">Kembali ke pengguna</Link>
-    </section></div></section>
-  </>;
+  return <div className="dashboard-page max-w-4xl"><BackLink href="/admin/pengguna">Pengguna</BackLink><DashboardHeading title="Edit pengguna" description={user.name} actions={<StatusBadge status={user.disabledAt?"DISABLED":"ACTIVE"}/>}/>
+    <DashboardPanel title="Informasi akun"><AdminUserForm action={updateAdminUserAction} levels={levels} classes={classes} user={user}/></DashboardPanel>
+    {user.role==="TEACHER"&&<DashboardPanel title="Siswa bimbingan" description="Hubungkan siswa dengan guru agar guru dapat melihat perkembangan belajar." className="mt-4">
+      {students.filter(s=>!assignments.some(a=>a.studentId===s.id)).length?<form action={manageAssignment} className="workspace-filter"><input type="hidden" name="teacherId" value={id}/><label><span className="form-label">Siswa</span><select className="form-select" name="studentId" required defaultValue=""><option value="">Pilih siswa</option>{students.filter(s=>!assignments.some(a=>a.studentId===s.id)).map(s=><option value={s.id} key={s.id}>{s.name} · {s.email}</option>)}</select></label><div className="workspace-filter-actions"><button className="btn btn-primary">Tambahkan</button></div></form>:<p className="text-sm text-slate-500 mb-3">Tidak ada siswa aktif lain yang dapat ditambahkan.</p>}
+      {assignments.length?<div className="dashboard-list">{assignments.map(a=><div key={a.studentId} className="dashboard-list-row"><span className="min-w-0">{a.student.name}</span><ConfirmSubmit action={manageAssignment} fields={{teacherId:id,studentId:a.studentId,remove:"1"}} title="Hapus penugasan?" label="Lepaskan" description="Siswa tidak lagi menjadi siswa bimbingan guru ini dan akan dilepas dari kelas bimbingannya."/></div>)}</div>:<p className="text-sm text-slate-500">Belum ada siswa bimbingan.</p>}
+    </DashboardPanel>}
+    {admin.id!==id&&<DashboardPanel title="Status akun" className="mt-4"><p className="text-sm text-slate-600 mb-3">{user.disabledAt?"Akun nonaktif tidak dapat masuk.":"Menonaktifkan akun juga mengakhiri sesi login yang masih aktif."}</p><ConfirmSubmit action={setUserDisabled} fields={{id,disabled:user.disabledAt?"false":"true"}} title={user.disabledAt?"Aktifkan akun?":"Nonaktifkan akun?"} label={user.disabledAt?"Aktifkan akun":"Nonaktifkan akun"} description={user.disabledAt?"Pengguna dapat masuk kembali.":"Pengguna tidak dapat masuk hingga akun diaktifkan kembali."} className={user.disabledAt?"btn btn-primary":"btn btn-outline-danger"}/><hr className="my-4"/><details><summary className="text-sm text-danger cursor-pointer">Hapus akun permanen</summary><p className="text-sm text-slate-600 my-3">Gunakan nonaktifkan akun jika data masih perlu disimpan. Penghapusan tidak dapat dibatalkan.</p><ConfirmSubmit action={deleteUserAction} fields={{id}} title="Hapus akun permanen?" label="Hapus akun" description="Akun dan data terkait dapat terhapus permanen. Tindakan ini tidak dapat dibatalkan."/></details></DashboardPanel>}
+  </div>;
 }

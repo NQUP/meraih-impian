@@ -1,59 +1,32 @@
-import { QuestionAnswerFields } from "@/components/question-answer-fields";
-import { QuestionImageField } from "@/components/question-image-field";
 import Link from "next/link";
-import { deleteResourceAction, updateQuestionAction } from "@/app/actions";
-import { PageIntro } from "@/components/page-intro";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { cleanQuery,pageNumber } from "@/lib/guided-learning";
+import { DashboardHeading,DashboardEmpty } from "@/components/dashboard-ui";
+import { Feedback,PageNav,StatusBadge } from "@/components/workspace-controls";
+import { MathText } from "@/components/math-text";
+import { AdminQuestionEditorPage } from "@/components/admin-question-editor-page";
 
-export default async function QuestionManager({ searchParams }: { searchParams: Promise<{ edit?: string; q?: string; page?:string }> }) {
-  await requireAdmin();
-  const { edit, q, page:p } = await searchParams;
-  const page=Number.isSafeInteger(Number(p)) && Number(p)>0?Math.min(Number(p),10000):1;
-  const link=(n:number)=>`/admin/soal?page=${n}&q=${encodeURIComponent(q??"")}`;
-  const where = q ? { OR: [{ code: { contains: q, mode: "insensitive" as const } }, { content: { contains: q, mode: "insensitive" as const } }] } : {};
-  const [questions, levels, classes, subjects, topics, selected] = await Promise.all([
-    prisma.question.findMany({ where, include: { subject: true, topic: true }, orderBy: { updatedAt: "desc" }, skip:(page-1)*60,take:60 }),
-    prisma.educationLevel.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.class.findMany({ include: { educationLevel: true }, orderBy: { sortOrder: "asc" } }),
-    prisma.subject.findMany({ orderBy: { name: "asc" }, include:{educationLevel:true,class:true} }),
-    prisma.topic.findMany({ include: { subject: {include:{educationLevel:true,class:true}} }, orderBy: { name: "asc" } }),
-    edit ? prisma.question.findUnique({ where: { id: edit }, include: { options: { orderBy: { sortOrder: "asc" } } } }) : null,
-  ]);
-
-  return <>
-    <PageIntro eyebrow="Konten pembelajaran" title="Bank soal admin" description="Tambahkan, cari, perbarui, dan hapus soal tanpa bergantung pada data demonstrasi." />
-    <section className="content-section"><div className="shell"><div className="admin-workspace">
-      <aside className="admin-rail">
-        <Link className="btn btn-primary w-fit" href="/admin/soal/baru">+ Soal baru</Link><Link className="btn btn-outline-primary w-fit" href="/admin/review">Review soal</Link>
-        <p>Gunakan kode soal unik agar materi mudah dilacak.</p>
-        <form className="search-form"><input className="form-control" name="q" defaultValue={q} placeholder="Cari kode atau teks soal" /><button className="btn btn-primary btn-sm w-fit">Cari</button></form>
-        <div className="question-list">{questions.map((question) => <Link className={`question-list-item ${selected?.id === question.id ? "active" : ""}`} href={`/admin/soal?edit=${question.id}`} key={question.id}>
-          <strong>{question.code}</strong><span>{question.content.slice(0, 82)}...</span><small>{question.subject.name} · {question.status}</small>
-        </Link>)}</div>
-        <nav className="mt-3 flex justify-between text-sm text-teal-800">{page>1&&<Link href={link(page-1)}>← Kembali</Link>}{questions.length===60&&<Link href={link(page+1)}>Lanjut →</Link>}</nav>
-      </aside>
-      <section className="admin-panel editor-panel">
-        <div className="editor-title"><div><p className="eyebrow">{selected ? "Edit soal" : "Pilih soal"}</p><h2>{selected ? selected.code : "Kelola soal dari daftar"}</h2></div>
-          {selected && <form action={deleteResourceAction}><input type="hidden" name="resource" value="question" /><input type="hidden" name="id" value={selected.id} /><button className="btn btn-outline-danger btn-sm w-fit">Hapus soal</button></form>}
-        </div>
-        {selected?.reviewNote&&<p className="alert alert-warning">Catatan revisi: {selected.reviewNote}</p>}
-        {selected ? <form className="form-grid" action={updateQuestionAction}>
-          <input type="hidden" name="id" value={selected.id} />
-          <div className="field"><label>Kode soal</label><input className="form-control" name="code" defaultValue={selected.code} required /></div>
-          <div className="field"><label>Status</label><select className="form-select" name="status" defaultValue={selected.status}><option>DRAFT</option><option>REVIEW</option><option>PUBLISHED</option></select></div>
-          <div className="field"><label>Jenjang</label><select className="form-select" name="educationLevelId" defaultValue={selected.educationLevelId}>{levels.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
-          <div className="field"><label>Kelas</label><select className="form-select" name="classId" defaultValue={selected.classId ?? ""}><option value="">Tidak spesifik</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.educationLevel.name} - {item.name}</option>)}</select></div>
-          <div className="field"><label>Mata pelajaran</label><select className="form-select" name="subjectId" defaultValue={selected.subjectId}>{subjects.map((item) => <option key={item.id} value={item.id}>{item.educationLevel.name} · {item.class?.name??"Umum"} · {item.name}</option>)}</select></div>
-          <div className="field"><label>Topik</label><select className="form-select" name="topicId" defaultValue={selected.topicId ?? ""}><option value="">Tidak spesifik</option>{topics.map((item) => <option key={item.id} value={item.id}>{item.subject.educationLevel.name} · {item.subject.class?.name??"Umum"} · {item.subject.name} · {item.name}</option>)}</select></div>
-          <div className="field"><label>Kesulitan</label><select className="form-select" name="difficulty" defaultValue={selected.difficulty}><option value="1">Mudah</option><option value="2">Sedang</option><option value="3">Sulit</option></select></div>
-          
-          <QuestionImageField key={selected.id} initial={selected.imageUrl??""} /><div className="field"><label>Semester</label><select className="form-select" name="semester" defaultValue={selected.semester?.toString()??""}><option value="">Semua</option><option value="1">1</option><option value="2">2</option></select></div><div className="field"><label>Kurikulum</label><input className="form-control" name="curriculum" maxLength={80} defaultValue={selected.curriculum??""}/></div><div className="field field-wide"><label>Pertanyaan</label><small className="text-xs text-slate-500">Rumus: gunakan <code>{String.raw`\(\frac{1}{2}\)`}</code> untuk pecahan.</small><textarea className="form-control" name="content" defaultValue={selected.content} required /></div>
-          <QuestionAnswerFields key={selected.id} initialType={selected.questionType} initialKey={selected.correctAnswer} initialOptions={selected.options.map(o=>({label:o.label,content:o.content}))}/>
-          <div className="field field-wide"><label>Pembahasan</label><textarea className="form-control" name="explanation" defaultValue={selected.explanation ?? ""} required /></div>
-          <div className="field field-wide rounded-lg border border-teal-100 bg-teal-50 p-4"><h3 className="font-bold text-teal-900">Preview versi tersimpan</h3><p className="mt-2 whitespace-pre-wrap">{selected.content}</p>{selected.options.map(o=><div key={o.id} className={`mt-2 rounded-lg p-3 ${o.isCorrect?"bg-emerald-100 text-emerald-900":"bg-white"}`}>{o.label}. {o.content}</div>)}<p className="mt-3 text-sm">Kunci: {selected.correctAnswer}</p><p className="mt-3 text-sm">{selected.explanation}</p></div><button className="btn btn-primary w-fit" type="submit">Simpan perubahan soal</button>
-        </form> : <div className="empty">Pilih satu soal pada panel kiri untuk mengubah seluruh detail, pilihan jawaban, status, dan pembahasannya.</div>}
-      </section>
-    </div></div></section>
-  </>;
+export default async function QuestionManager({searchParams}:{searchParams:Promise<{edit?:string;q?:string;page?:string;status?:string;subject?:string;message?:string;error?:string}>}){
+ await requireAdmin();
+ const p=await searchParams;
+ if(p.edit){if(!z.string().uuid().safeParse(p.edit).success)notFound();return <AdminQuestionEditorPage id={p.edit} error={p.error}/>;}
+ const q=cleanQuery(p.q),status=z.enum(["DRAFT","REVIEW","PUBLISHED"]).safeParse(p.status),subject=z.string().uuid().safeParse(p.subject).success?p.subject:"",limit=25;
+ const where:Prisma.QuestionWhereInput={...(status.success?{status:status.data}:{}),...(subject?{subjectId:subject}:{}),...(q?{OR:[{code:{contains:q,mode:"insensitive"}},{content:{contains:q,mode:"insensitive"}}]}:{})};
+ const [total,subjects]=await Promise.all([prisma.question.count({where}),prisma.subject.findMany({where:{questions:{some:{}}},include:{educationLevel:true,class:true},orderBy:[{educationLevel:{sortOrder:"asc"}},{class:{sortOrder:"asc"}},{name:"asc"}]})]);
+ const page=Math.min(pageNumber(p.page),Math.max(1,Math.ceil(total/limit)));
+ const rows=await prisma.question.findMany({where,include:{subject:{select:{name:true}},educationLevel:{select:{name:true}},class:{select:{name:true}}},orderBy:[{updatedAt:"desc"},{id:"desc"}],skip:(page-1)*limit,take:limit});
+ const href=(n:number)=>"/admin/soal?"+new URLSearchParams({q,status:status.success?status.data:"",subject:subject??"",page:String(n)});
+ return <div className="dashboard-page">
+  <DashboardHeading title="Bank soal" description="Kelola soal yang tersedia, termasuk draf dan soal yang menunggu review." actions={<><Link className="btn btn-outline-secondary btn-sm" href="/admin/impor"><i className="fa-solid fa-file-import mr-2" aria-hidden="true"/>Impor Excel</Link><Link className="btn btn-primary btn-sm" href="/admin/soal/baru">+ Soal baru</Link></>}/>
+  <Feedback error={p.error} message={p.message}/>
+  <section className="dashboard-panel">
+   <form className="workspace-filter"><label className="workspace-filter-search"><span className="form-label">Cari soal</span><input name="q" className="form-control" defaultValue={q} placeholder="Kode atau isi soal"/></label><label><span className="form-label">Status</span><select className="form-select" name="status" defaultValue={status.success?status.data:""}><option value="">Semua status</option><option value="DRAFT">Draf</option><option value="REVIEW">Menunggu review</option><option value="PUBLISHED">Terbit</option></select></label><label><span className="form-label">Mata pelajaran</span><select className="form-select" name="subject" defaultValue={subject??""}><option value="">Semua pelajaran</option>{subjects.map(s=><option key={s.id} value={s.id}>{s.educationLevel.name} · {s.class?.name??"Umum"} · {s.name}</option>)}</select></label><div className="workspace-filter-actions"><button className="btn btn-primary">Filter</button>{(q||status.success||subject)&&<Link href="/admin/soal" className="btn btn-outline-secondary">Reset</Link>}</div></form>
+   {rows.length?<div className="overflow-x-auto"><table className="table workspace-list-table table-hover align-middle mb-0 text-sm"><thead><tr><th>Kode / soal</th><th>Pelajaran</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{rows.map(row=><tr key={row.id}><td data-label="Soal" className="min-w-[190px]"><strong>{row.code}</strong><div className="mt-1 line-clamp-2 text-slate-600"><MathText text={row.content}/></div></td><td data-label="Pelajaran">{row.subject.name}<p className="text-xs text-slate-500">{row.educationLevel.name} · {row.class?.name??"Umum"}</p></td><td data-label="Status"><StatusBadge status={row.status}/></td><td data-label="Aksi"><Link href={"/admin/soal?edit="+row.id} className="btn btn-outline-primary btn-sm">Edit</Link></td></tr>)}</tbody></table></div>:<DashboardEmpty title="Tidak ada soal yang cocok" action={<Link href={q||status.success||subject?"/admin/soal":"/admin/soal/baru"} className="btn btn-outline-primary btn-sm">{q||status.success||subject?"Hapus filter":"Tulis soal pertama"}</Link>}/>}
+   <PageNav page={page} total={total} limit={limit} href={href}/>
+  </section>
+ </div>;
 }

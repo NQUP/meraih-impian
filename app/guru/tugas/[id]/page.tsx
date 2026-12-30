@@ -1,3 +1,4 @@
+import {BackLink} from "@/components/workspace-controls";
 import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
 import {z} from "zod";
@@ -29,7 +30,7 @@ export default async function TaskDetail({params,searchParams}:{params:Promise<{
  for(const a of expired)await finishAttempt(a.userId,a.id,[]);
  const attempts=await prisma.quizAttempt.findMany({where:{taskId:id,userId:{in:ids}},select:{userId:true,status:true,score:true,correctCount:true,totalCount:true,completedAt:true}});
  const lookup=new Map(attempts.map(a=>[a.userId,a]));const done=attempts.filter(a=>a.status==="COMPLETED");const now=new Date();
- return <div className="dashboard-page"><Link href="/guru/tugas" className="text-sm font-semibold text-teal-800">← Daftar tugas</Link><DashboardHeading title={t.title} description={t.group.name+" · Tenggat "+dateWib(t.dueAt)} actions={<a className="btn btn-outline-primary btn-sm" href={"/api/guru/tugas/"+id+"/export"}><i className="fa-solid fa-file-export mr-1" aria-hidden="true"/> Export hasil CSV</a>}/><Feedback message={p.message} error={p.error}/>
+ return <div className="dashboard-page"><BackLink href="/guru/tugas">Daftar tugas</BackLink><DashboardHeading title={t.title} description={t.group.name+" · Tenggat "+dateWib(t.dueAt)} actions={<a className="btn btn-outline-primary btn-sm" href={"/api/guru/tugas/"+id+"/export"}><i className="fa-solid fa-file-export mr-1" aria-hidden="true"/> Export hasil CSV</a>}/><Feedback message={p.message} error={p.error}/>
  {t.cancelledAt&&<p className="alert alert-warning">Tugas ini dibatalkan.</p>}
  <MetricGrid label="Ringkasan tugas" items={[{label:"Penerima aktif",value:ids.length,icon:"fa-users"},{label:"Selesai",value:done.length,icon:"fa-check-circle"},{label:"Rata-rata nilai",value:done.length?Math.round(done.reduce((s,a)=>s+a.score,0)/done.length):"—",icon:"fa-chart-simple"}]}/>
  <DashboardPanel title="Detail tugas" className="mt-4"><p className="text-sm text-slate-600">{t.quiz.title} · {t.questionCount} soal</p>{t.instructions&&<p className="mt-2 whitespace-pre-wrap text-sm">{t.instructions}</p>}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import {BackLink} from "@/components/workspace-controls";
 import {notFound,redirect} from "next/navigation";
 import {z} from "zod";
 import {requireUser} from "@/lib/auth";
@@ -12,5 +12,5 @@ export async function TeacherQuestionPage({id}:{id?:string}){
  if(id&&!q)notFound();
  const val=(l:string)=>q?.options.find(o=>o.label===l)?.content??"";
  const draft:QuestionDraft={id:q?.id,version:q?.updatedAt.toISOString(),reviewNote:q?.reviewNote,imageUrl:q?.imageUrl,code:q?.code??"",educationLevelId:q?.educationLevelId??"",classId:q?.classId??"",subjectId:q?.subjectId??"",topicId:q?.topicId??"",difficulty:String(q?.difficulty??1),semester:q?.semester?String(q.semester):"",curriculum:q?.curriculum??"",content:q?.content??"",optionA:val("A"),optionB:val("B"),optionC:val("C"),optionD:val("D"),optionE:val("E"),questionType:q?.questionType??"SINGLE_CHOICE",correctAnswer:q?.correctAnswer??"A",explanation:q?.explanation??"",status:q?.status==="DRAFT"?"DRAFT":"REVIEW"};
- return <div className="dashboard-page max-w-4xl"><Link href="/guru/soal" className="text-sm font-semibold text-teal-800">← Manajemen soal</Link><DashboardHeading title={q?"Edit soal":"Tulis soal baru"} description="Simpan draf atau ajukan soal untuk ditinjau admin."/><DashboardPanel title="Detail soal"><TeacherQuestionEditor master={{levels,classes,subjects,topics}} initial={draft}/></DashboardPanel></div>;
+ return <div className="dashboard-page max-w-4xl"><BackLink href="/guru/soal">Manajemen soal</BackLink><DashboardHeading title={q?"Edit soal":"Tulis soal baru"} description="Simpan draf atau ajukan soal untuk ditinjau admin."/><DashboardPanel title="Detail soal"><TeacherQuestionEditor master={{levels,classes,subjects,topics}} initial={draft}/></DashboardPanel></div>;
 }

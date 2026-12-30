@@ -1,10 +1,12 @@
-﻿import Link from "next/link";
-import { PageIntro } from "@/components/page-intro";
-import { prisma } from "@/lib/prisma";
-
-export default async function TopicsPage({ searchParams }: { searchParams: Promise<{ subject?: string }> }) {
-  const { subject } = await searchParams;
-  const topics = await prisma.topic.findMany({ where: subject ? { subjectId: subject } : undefined, include: { subject: true, _count: { select: { questions: true, quizzes: true } } }, orderBy: { name: "asc" } });
-  return <><PageIntro eyebrow="Peta belajar" title="Materi dan topik" description="Belajar lebih fokus dengan memilih pokok bahasan yang ingin kamu kuasai." /><section className="content-section"><div className="shell"><div className="grid list-grid three">{topics.length ? topics.map((topic) => <Link className="card card-link" href={`/bank-soal?topic=${topic.id}`} key={topic.id}><div className="card-top"><span className="tag">{topic.subject.name}</span><span>?</span></div><h3>{topic.name}</h3><p>{topic._count.questions} soal · {topic._count.quizzes} latihan tersedia.</p></Link>) : <div className="empty">Belum ada topik untuk dipilih.</div>}</div></div></section></>;
+import Link from "next/link";
+import {z} from "zod";
+import {LearningDirectory} from "@/components/learning-directory";
+import {prisma} from "@/lib/prisma";
+import {cleanQuery,pageNumber} from "@/lib/guided-learning";
+export default async function TopicsPage({searchParams}:{searchParams:Promise<{subject?:string;q?:string;page?:string}>}){
+ const p=await searchParams,subject=z.string().uuid().safeParse(p.subject).success?p.subject:undefined,q=cleanQuery(p.q),page=pageNumber(p.page);
+ const where={...(subject?{subjectId:subject}:{}),...(q?{name:{contains:q,mode:"insensitive" as const}}:{})};
+ const [topics,total,selected]=await Promise.all([prisma.topic.findMany({where,include:{subject:{include:{educationLevel:true,class:true}},_count:{select:{questions:{where:{status:"PUBLISHED"}},quizzes:{where:{status:"PUBLISHED",generatedPractice:false}}}}},orderBy:[{name:"asc"},{id:"asc"}],take:24,skip:(page-1)*24}),prisma.topic.count({where}),subject?prisma.subject.findUnique({where:{id:subject},select:{classId:true,educationLevelId:true}}):null]);
+ const base="/topik?"+new URLSearchParams({subject:subject??""});
+ return <LearningDirectory title="Topik belajar" description="Pilih topik untuk melihat latihan yang sesuai." back={{href:"/mata-pelajaran?"+new URLSearchParams({class:selected?.classId??"",level:selected?.educationLevelId??""}),label:"Mata pelajaran"}} filters={<form className="dashboard-panel workspace-filter mb-3"><input type="hidden" name="subject" value={subject??""}/><label><span className="form-label">Cari topik</span><input name="q" className="form-control" placeholder="Nama topik" defaultValue={q}/></label><div className="workspace-filter-actions"><button className="btn btn-primary">Cari</button><Link href={base} className="btn btn-outline-secondary">Reset</Link></div></form>} total={total} page={page} href={n=>base+"&"+new URLSearchParams({q,page:String(n)})} items={topics.map(t=>({id:t.id,href:"/bank-soal?topic="+t.id,title:t.name,label:[t.subject.educationLevel.name,t.subject.class?.name,t.subject.name].filter(Boolean).join(" · "),detail:t._count.questions+" soal terbit · "+t._count.quizzes+" paket terbit"}))}/>;
 }
-

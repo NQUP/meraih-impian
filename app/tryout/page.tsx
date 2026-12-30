@@ -1,6 +1,7 @@
 import {tryoutStatus,wibMonth} from "@/lib/tryout";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import {DashboardHeading} from "@/components/dashboard-ui";
 
 const wib=(d:Date)=>d.toLocaleString("id-ID",{timeZone:"Asia/Jakarta",dateStyle:"medium",timeStyle:"short"})+" WIB";
 const statusLabels={OPEN:"Dapat diikuti",UPCOMING:"Akan datang",ENDED:"Selesai"};
@@ -18,51 +19,16 @@ export default async function TryoutPage({searchParams}:{searchParams:Promise<{m
   const quizzes=allQuizzes.filter(q=>status==="ALL"||tryoutStatus(q,now)===status).sort((a,b)=>["OPEN","UPCOMING","ENDED"].indexOf(tryoutStatus(a,now))-["OPEN","UPCOMING","ENDED"].indexOf(tryoutStatus(b,now)));
   const scheduled=allQuizzes.flatMap(q=>[{date:q.startsAt,label:"Mulai",q},{date:q.endsAt,label:"Berakhir",q}].filter((e):e is {date:Date;label:string;q:typeof q}=>!!e.date&&e.date>=calendar.start&&e.date<calendar.end)).sort((a,b)=>a.date.getTime()-b.date.getTime());
   const monthHref=(m:string)=>`/tryout?month=${m}&status=${status}#jadwal-tryout`;
-  const totalQuestions = allQuizzes.reduce((total, quiz) => total + quiz._count.quizQuestions, 0);
+
 
   return (
-    <div className="site-container py-7 lg:py-9">
-      <section className="mi-workspace-banner px-6 py-7 text-white sm:px-9 sm:py-9 lg:px-11 lg:py-10">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end">
-          <div className="max-w-2xl">
-            <h1 className="text-3xl font-bold">
-              Tryout dan simulasi ujian
-            </h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-teal-100 sm:text-base sm:leading-7">
-              Ikuti paket tryout gratis dan ukur kesiapanmu sebelum hari ujian.
-            </p>
-            <Link
-              href="#daftar-tryout"
-              className="btn btn-warning mt-6"
-            >
-              Lihat paket tryout
-              <i aria-hidden="true" className="fa-solid fa-arrow-down ml-2 text-xs" />
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-lg border border-white/15 bg-white/10 p-4">
-              <i aria-hidden="true" className="fa-solid fa-clipboard-list text-teal-100" />
-              <p className="mt-4 text-2xl font-bold">{allQuizzes.length}</p>
-              <p className="mt-1 text-xs text-teal-100">Paket tersedia</p>
-            </div>
-            <div className="rounded-lg border border-white/15 bg-white/10 p-4">
-              <i aria-hidden="true" className="fa-solid fa-circle-question text-teal-100" />
-              <p className="mt-4 text-2xl font-bold">{totalQuestions}</p>
-              <p className="mt-1 text-xs text-teal-100">Soal latihan</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="jadwal-tryout" className="mi-workspace-card mt-7 p-5 sm:p-6 scroll-mt-6">
-       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Jadwal tryout</h2><div className="flex items-center gap-2"><Link className="btn btn-outline-secondary btn-sm" href={monthHref(calendar.previous)} aria-label="Bulan sebelumnya">‹</Link><strong className="text-sm">{calendar.start.toLocaleDateString("id-ID",{month:"long",year:"numeric",timeZone:"Asia/Jakarta"})}</strong><Link className="btn btn-outline-secondary btn-sm" href={monthHref(calendar.next)} aria-label="Bulan berikutnya">›</Link></div></div>
-       {scheduled.length?<ul className="mt-4 divide-y divide-slate-200 pl-0">{scheduled.map(e=><li key={e.q.id+e.label} className="flex flex-wrap items-center justify-between gap-2 py-3"><div><p className="text-xs font-semibold text-teal-800">{e.label} · {wib(e.date)}</p><Link className="font-semibold text-slate-800" href={`/latihan/${e.q.slug}`}>{e.q.title}</Link></div><span className="text-xs text-slate-500">{e.q.subject.name}</span></li>)}</ul>:<p className="mt-4 text-sm text-slate-500">Tidak ada jadwal mulai atau berakhir pada bulan ini. Paket tanpa jadwal tetap tersedia di bawah.</p>}
-      </section>
-      <section id="daftar-tryout" className="mt-9 scroll-mt-6">
+    <div className="dashboard-page">
+      <DashboardHeading title="Tryout" description="Ikuti simulasi ujian gratis dan ukur kesiapanmu." actions={<Link href="#jadwal-tryout" className="btn btn-outline-primary btn-sm"><i className="fa-regular fa-calendar mr-2" aria-hidden="true"/>Jadwal tryout</Link>}/>
+      <section id="daftar-tryout" className="scroll-mt-24">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
             
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900">Paket tryout</h2>
+            <h2 className="text-lg font-semibold tracking-tight text-slate-800">Paket tryout</h2>
           </div>
           <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500">
             {quizzes.length} paket
@@ -131,6 +97,10 @@ export default async function TryoutPage({searchParams}:{searchParams:Promise<{m
         )}
       </section>
 
+      <section id="jadwal-tryout" className="dashboard-panel mt-5 scroll-mt-24">
+       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Jadwal tryout</h2><div className="flex items-center gap-2"><Link className="btn btn-outline-secondary btn-sm" href={monthHref(calendar.previous)} aria-label="Bulan sebelumnya">‹</Link><strong className="text-sm">{calendar.start.toLocaleDateString("id-ID",{month:"long",year:"numeric",timeZone:"Asia/Jakarta"})}</strong><Link className="btn btn-outline-secondary btn-sm" href={monthHref(calendar.next)} aria-label="Bulan berikutnya">›</Link></div></div>
+       {scheduled.length?<ul className="mt-4 divide-y divide-slate-200 pl-0">{scheduled.map(e=><li key={e.q.id+e.label} className="flex flex-wrap items-center justify-between gap-2 py-3"><div><p className="text-xs font-semibold text-teal-800">{e.label} · {wib(e.date)}</p><Link className="font-semibold text-slate-800" href={`/latihan/${e.q.slug}`}>{e.q.title}</Link></div><span className="text-xs text-slate-500">{e.q.subject.name}</span></li>)}</ul>:<p className="mt-4 text-sm text-slate-500">Tidak ada jadwal mulai atau berakhir pada bulan ini. Paket tanpa jadwal tetap tersedia di bawah.</p>}
+      </section>
       <aside className="mt-7 flex flex-col gap-4 mi-workspace-card p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white text-teal-700">

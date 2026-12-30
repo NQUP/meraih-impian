@@ -48,3 +48,11 @@ export async function cancelTask(form:FormData){
  });
  revalidatePath("/","layout");redirect("/guru/tugas/"+id.data+"?"+(cancelled?"message=Tugas+dibatalkan":"error=Tugas+tidak+dapat+dibatalkan+setelah+dimulai+atau+berakhir"));
 }
+
+export async function findTaskPackages(query:string){
+ const teacher=await requireUser();if(teacher.role!=="TEACHER")redirect("/dashboard");
+ const q=String(query??"").trim().slice(0,120);
+ const where:Prisma.QuizWhereInput={status:"PUBLISHED",type:"PRACTICE",quizQuestions:{some:{},none:{question:{status:{not:"PUBLISHED"}}}},...(q?{OR:[{title:{contains:q,mode:"insensitive"}},{subject:{name:{contains:q,mode:"insensitive"}}}]}:{})};
+ const [rows,total]=await Promise.all([prisma.quiz.findMany({where,orderBy:[{title:"asc"},{id:"asc"}],take:60,select:{id:true,title:true,subject:{select:{name:true,educationLevel:{select:{name:true}},class:{select:{name:true}}}},_count:{select:{quizQuestions:true}}}}),prisma.quiz.count({where})]);
+ return {total,rows:rows.map(r=>({id:r.id,title:r.title,label:r.subject.educationLevel.name+" "+(r.subject.class?.name??"")+" · "+r.subject.name,count:r._count.quizQuestions}))};
+}

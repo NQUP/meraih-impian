@@ -1,4 +1,4 @@
-import Link from "next/link";
+import {BackLink} from "@/components/workspace-controls";
 import {notFound,redirect} from "next/navigation";
 import {z} from "zod";
 import {prisma} from "@/lib/prisma";
@@ -13,7 +13,7 @@ export default async function StudentProgress({params,searchParams}:{params:Prom
  if(!student)notFound();
  const page=pageNumber((await searchParams).page),limit=25,where={userId:id,status:"COMPLETED" as const,OR:[{ranked:false},{quiz:{endsAt:null}},{quiz:{endsAt:{lte:new Date()}}}]};
  const [total,stats,rows]=await Promise.all([prisma.quizAttempt.count({where}),prisma.quizAttempt.aggregate({where,_avg:{score:true},_sum:{correctCount:true,totalCount:true}}),prisma.quizAttempt.findMany({where,orderBy:{completedAt:"desc"},skip:(page-1)*limit,take:limit,select:{id:true,score:true,correctCount:true,totalCount:true,completedAt:true,quiz:{select:{title:true,subject:{select:{name:true}}}},task:{select:{title:true,teacherId:true}}}})]);
- return <div className="dashboard-page"><Link href="/guru/siswa" className="text-sm text-teal-800 font-semibold">← Siswa bimbingan</Link><DashboardHeading title={student.student.name} description={[student.student.educationLevel?.name,student.student.class?.name].filter(Boolean).join(" · ")||"Perkembangan siswa"}/>
+ return <div className="dashboard-page"><BackLink href="/guru/siswa">Siswa bimbingan</BackLink><DashboardHeading title={student.student.name} description={[student.student.educationLevel?.name,student.student.class?.name].filter(Boolean).join(" · ")||"Perkembangan siswa"}/>
  <MetricGrid label="Ringkasan belajar" items={[{label:"Latihan selesai",value:total,icon:"fa-list-check"},{label:"Rata-rata nilai",value:total?Math.round(stats._avg.score??0):"—",icon:"fa-chart-line"},{label:"Akurasi",value:stats._sum.totalCount?Math.round((stats._sum.correctCount??0)/stats._sum.totalCount*100)+"%":"—",icon:"fa-check-circle"}]}/>
  <DashboardPanel title="Riwayat latihan" className="mt-4">{rows.length?<div className="overflow-auto"><table className="table table-hover align-middle mb-0 text-sm"><thead><tr><th>Paket</th><th>Nilai</th><th>Benar</th><th>Tanggal</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{r.task?.teacherId===teacher.id?r.task.title:r.quiz.title}<p className="text-xs text-slate-500">{r.quiz.subject.name}</p></td><td>{Math.round(r.score)}</td><td>{r.correctCount}/{r.totalCount}</td><td>{r.completedAt?dateWib(r.completedAt):"—"}</td></tr>)}</tbody></table></div>:<DashboardEmpty title="Belum ada hasil latihan"/>}<PageNav page={page} limit={limit} total={total} href={n=>"/guru/siswa/"+id+"?page="+n}/></DashboardPanel></div>;
 }

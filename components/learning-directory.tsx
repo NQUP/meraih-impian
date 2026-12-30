@@ -1,0 +1,6 @@
+import Link from "next/link";
+import {DashboardHeading,DashboardEmpty} from "./dashboard-ui";
+import {BackLink,PageNav} from "./workspace-controls";
+export function LearningDirectory({title,description,back,items,filters,total,page,href}:{title:string;description:string;back:{href:string;label:string};items:{id:string;href:string;title:string;label?:string;detail:string}[];filters?:React.ReactNode;total?:number;page?:number;href?:(page:number)=>string}){
+ return <div className="shell dashboard-page py-4"><BackLink href={back.href}>{back.label}</BackLink><DashboardHeading title={title} description={description}/>{filters}<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{items.map(i=><Link key={i.id} href={i.href} className="dashboard-panel flex items-center justify-between gap-3 hover:border-teal-600"><div className="min-w-0">{i.label&&<p className="text-xs text-slate-500 mb-1">{i.label}</p>}<h2 className="text-lg font-semibold break-words">{i.title}</h2><p className="text-sm text-slate-600 mt-1">{i.detail}</p></div><i className="fa-solid fa-chevron-right text-slate-400" aria-hidden="true"/></Link>)}</div>{!items.length&&<DashboardEmpty title="Belum ada hasil" description="Coba ubah filter atau kata kunci."/>}{total!==undefined&&page!==undefined&&href&&<PageNav page={page} total={total} limit={24} href={href}/>}</div>;
+}

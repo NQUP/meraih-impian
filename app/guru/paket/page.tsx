@@ -1,18 +1,6 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { saveQuizAction } from "@/app/actions";
-export default async function TeacherPackages({searchParams}:{searchParams:Promise<{message?:string;error?:string;edit?:string;q?:string}>}){
- const teacher=await requireUser();if(teacher.role!=="TEACHER")redirect("/dashboard");
- const p=await searchParams;
- const [quizzes,subjects,questions]=await Promise.all([
- prisma.quiz.findMany({where:{createdById:teacher.id},include:{quizQuestions:true},orderBy:{updatedAt:"desc"},take:100}),
- prisma.subject.findMany({include:{educationLevel:true,class:true},orderBy:{name:"asc"}}),
- prisma.question.findMany({where:{status:"PUBLISHED",...(p.q?{OR:[{code:{contains:p.q,mode:"insensitive"}},{content:{contains:p.q,mode:"insensitive"}}]}:{})},select:{id:true,code:true,content:true,subjectId:true},take:300,orderBy:{code:"asc"}})
- ]);
- const selected=quizzes.find(q=>q.id===p.edit&&q.status==="DRAFT");
- const missing=selected?.quizQuestions.filter(q=>!questions.some(item=>item.id===q.questionId)).map(q=>q.questionId)??[];
- if(missing.length)questions.push(...await prisma.question.findMany({where:{id:{in:missing},status:"PUBLISHED"},select:{id:true,code:true,content:true,subjectId:true}}));
- return <div className="mx-auto max-w-6xl px-5 py-9"><Link className="text-teal-800 font-semibold" href="/guru">← Ruang guru</Link><h1 className="my-5 text-3xl font-bold">Paket latihan guru</h1><p className="text-slate-600">Paket disimpan sebagai draf. Admin meninjau dan menerbitkannya.</p>{(p.message||p.error)&&<p role="status" className="my-3 rounded-lg bg-teal-50 p-4">{p.error||p.message}</p>}<div className="grid gap-5 mt-6 lg:grid-cols-[1fr_2fr]"><aside className="admin-panel editor-panel"><Link href="/guru/paket" className="btn btn-primary w-fit">Paket baru</Link>{quizzes.map(q=><div key={q.id} className="border-b py-4"><strong>{q.title}</strong><p className="text-sm text-slate-500">{q.status} · {q.quizQuestions.length} soal</p>{q.status==="DRAFT"&&<Link className="text-teal-800" href={`?edit=${q.id}`}>Edit</Link>}</div>)}</aside><section className="admin-panel editor-panel"><form className="search-form mb-4"><input className="form-control" name="q" defaultValue={p.q} placeholder="Cari soal Published"/>{selected&&<input type="hidden" name="edit" value={selected.id}/>}<button className="btn btn-primary w-fit">Cari</button></form><form className="form-grid" action={saveQuizAction} key={selected?.id??"new"}>{selected&&<input type="hidden" name="id" value={selected.id}/>}<input type="hidden" name="status" value="DRAFT"/><input type="hidden" name="type" value="PRACTICE"/><label className="field"><span>Judul</span><input className="form-control" name="title" required defaultValue={selected?.title}/></label><label className="field"><span>Slug unik</span><input className="form-control" name="slug" required defaultValue={selected?.slug} placeholder="latihan-matematika-guru"/></label><label className="field field-wide"><span>Mata pelajaran</span><select className="form-select" name="subjectId" defaultValue={selected?.subjectId}>{subjects.map(s=><option key={s.id} value={s.id}>{s.educationLevel.name} · {s.class?.name??"Umum"} · {s.name}</option>)}</select></label><label className="field"><span>Durasi referensi</span><input className="form-control" type="number" min={1} max={300} name="durationMinutes" defaultValue={selected?.durationMinutes??30}/></label><label className="field"><span>Target nilai</span><input className="form-control" type="number" min={0} max={100} name="passingScore" defaultValue={selected?.passingScore??70}/></label><label className="field field-wide"><span>Deskripsi</span><textarea className="form-control" name="description" defaultValue={selected?.description??""}/></label><div className="field field-wide"><span>Pilih soal dari mata pelajaran yang sama</span><div className="checkbox-list">{questions.map(q=><label key={q.id}><input name="questionIds" type="checkbox" value={q.id} defaultChecked={selected?.quizQuestions.some(r=>r.questionId===q.id)}/><span>{q.code} · {q.content}</span></label>)}</div></div><button className="btn btn-primary w-fit">Simpan draf</button></form></section></div></div>
+import {redirect} from "next/navigation";
+import {requireUser} from "@/lib/auth";
+import {PackageManager,type PackageParams} from "@/components/package-manager";
+export default async function Packages({searchParams}:{searchParams:Promise<PackageParams>}){
+ const user=await requireUser();if(user.role!=="TEACHER")redirect("/dashboard");return <PackageManager userId={user.id} teacher params={await searchParams}/>;
 }

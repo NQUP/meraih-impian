@@ -25,7 +25,8 @@ export async function saveMaterial(form: FormData) {
   if (user.role !== "ADMIN" && user.role !== "TEACHER") redirect("/dashboard");
   const teacher = user.role === "TEACHER";
   const path = teacher ? "/guru/materi" : "/admin/materi";
-  const fail = (message: string): never => redirect(path + "?error=" + encodeURIComponent(message));
+  const edit=z.string().uuid().safeParse(form.get("id"));
+  const fail = (message: string): never => redirect(path + "?" + new URLSearchParams({...edit.success?{edit:edit.data}:{baru:"1"},error:message}));
   const parsed = materialInput.safeParse(Object.fromEntries(form));
   if (!parsed.success) return fail("Periksa judul, topik, ringkasan, isi, dan contoh soal.");
   const { id, topicId, title, summary, content, example, status, reviewNote } = parsed.data;

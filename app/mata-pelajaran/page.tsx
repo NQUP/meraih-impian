@@ -1,10 +1,12 @@
-﻿import Link from "next/link";
-import { PageIntro } from "@/components/page-intro";
-import { prisma } from "@/lib/prisma";
-
-export default async function SubjectsPage({ searchParams }: { searchParams: Promise<{ class?: string; level?: string }> }) {
-  const { class: classId, level } = await searchParams;
-  const subjects = await prisma.subject.findMany({ where: { ...(classId ? { classId } : {}), ...(level ? { educationLevelId: level } : {}) }, include: { educationLevel: true, class: true, _count: { select: { topics: true, quizzes: true } } }, orderBy: { name: "asc" } });
-  return <><PageIntro eyebrow="Peta belajar" title="Mata pelajaran" description="Pilih mata pelajaran untuk menemukan topik dan paket latihan yang tersedia." /><section className="content-section"><div className="shell"><div className="grid list-grid three">{subjects.length ? subjects.map((subject) => <Link className="card card-link" href={`/topik?subject=${subject.id}`} key={subject.id}><div className="card-top"><span className="tag">{subject.educationLevel.name}{subject.class ? ` · ${subject.class.name}` : ""}</span><span>?</span></div><h3>{subject.name}</h3><p>{subject._count.topics} topik · {subject._count.quizzes} latihan tersedia.</p></Link>) : <div className="empty">Belum ada mata pelajaran untuk filter ini.</div>}</div></div></section></>;
+import Link from "next/link";
+import {z} from "zod";
+import {LearningDirectory} from "@/components/learning-directory";
+import {prisma} from "@/lib/prisma";
+import {cleanQuery,pageNumber} from "@/lib/guided-learning";
+export default async function SubjectsPage({searchParams}:{searchParams:Promise<{class?:string;level?:string;q?:string;page?:string}>}){
+ const p=await searchParams,cls=z.string().uuid().safeParse(p.class).success?p.class:undefined,level=z.string().uuid().safeParse(p.level).success?p.level:undefined,q=cleanQuery(p.q),page=pageNumber(p.page);
+ const where={...(cls?{classId:cls}:{}),...(level?{educationLevelId:level}:{}),...(q?{name:{contains:q,mode:"insensitive" as const}}:{})};
+ const [subjects,total]=await Promise.all([prisma.subject.findMany({where,include:{educationLevel:true,class:true,_count:{select:{topics:true,quizzes:{where:{status:"PUBLISHED",generatedPractice:false}}}}},orderBy:[{name:"asc"},{id:"asc"}],take:24,skip:(page-1)*24}),prisma.subject.count({where})]);
+ const base="/mata-pelajaran?"+new URLSearchParams({class:cls??"",level:level??""});
+ return <LearningDirectory title="Mata pelajaran" description="Pilih mata pelajaran untuk melihat topik dan latihan." back={{href:"/kelas"+(level?"?level="+level:""),label:"Daftar kelas"}} filters={<form className="dashboard-panel workspace-filter mb-3"><input type="hidden" name="class" value={cls??""}/><input type="hidden" name="level" value={level??""}/><label><span className="form-label">Cari mata pelajaran</span><input name="q" className="form-control" defaultValue={q} placeholder="Nama pelajaran"/></label><div className="workspace-filter-actions"><button className="btn btn-primary">Cari</button><Link href={base} className="btn btn-outline-secondary">Reset</Link></div></form>} total={total} page={page} href={n=>base+"&"+new URLSearchParams({q,page:String(n)})} items={subjects.map(s=>({id:s.id,href:"/topik?subject="+s.id,title:s.name,label:s.educationLevel.name+(s.class?" · "+s.class.name:""),detail:s._count.topics+" topik · "+s._count.quizzes+" paket terbit"}))}/>;
 }
-

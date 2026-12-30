@@ -1,7 +1,8 @@
-import Link from "next/link";
+
 import { createAdminUserAction } from "@/app/actions";
 import { AdminUserForm } from "@/components/admin-user-form";
-import { PageIntro } from "@/components/page-intro";
+import {DashboardHeading,DashboardPanel} from "@/components/dashboard-ui";
+import {BackLink} from "@/components/workspace-controls";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -11,11 +12,5 @@ export default async function NewAdminUserPage() {
     prisma.educationLevel.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
     prisma.class.findMany({ include: { educationLevel: { select: { name: true } } }, orderBy: [{ educationLevel: { sortOrder: "asc" } }, { sortOrder: "asc" }] }),
   ]);
-  return <>
-    <PageIntro eyebrow="Manajemen pengguna" title="Tambah pengguna" description="Buat akun siswa, guru, atau admin baru." crumbs={[{ label: "Pengguna", href: "/admin?tab=users" }, { label: "Tambah pengguna" }]} />
-    <section className="content-section"><div className="admin-content"><section className="admin-panel">
-      <AdminUserForm action={createAdminUserAction} levels={levels} classes={classes} />
-      <Link className="btn btn-outline-secondary w-fit" href="/admin?tab=users">Kembali ke pengguna</Link>
-    </section></div></section>
-  </>;
+  return <div className="dashboard-page max-w-3xl"><BackLink href="/admin/pengguna">Pengguna</BackLink><DashboardHeading title="Tambah pengguna" description="Buat akun siswa, guru, atau admin."/><DashboardPanel title="Informasi akun"><AdminUserForm action={createAdminUserAction} levels={levels} classes={classes}/></DashboardPanel></div>;
 }

@@ -452,3 +452,45 @@ body { background: var(--mi-canvas); color:var(--mi-ink); }
 @container (max-width:420px) {
   .question-import-actions .btn { width:100%; }
 }
+
+/* Consistent workspace lists, forms and feedback. */
+.workspace-main .dashboard-heading > div:first-child { flex:1 1 240px; }
+.workspace-main .dashboard-heading h1,.workspace-main .dashboard-panel h2 { overflow-wrap:anywhere; }
+.workspace-main .dashboard-heading { align-items:flex-start; }
+.workspace-main .dashboard-list-row { overflow-wrap:anywhere; }
+.workspace-main .dashboard-list-row > .badge { flex-shrink:0; }
+.workspace-main .form-control,.workspace-main .form-select { min-width:0; max-width:100%; }
+.workspace-main .form-label { font-size:.85rem; font-weight:550; color:#394e59; }
+.workspace-main .alert { overflow-wrap:anywhere; }
+.workspace-main .dashboard-panel .table th { white-space:nowrap; }
+.workspace-main .dashboard-panel .table td { overflow-wrap:anywhere; }
+.workspace-main .table td .badge,.workspace-main .table td .btn { white-space:nowrap; overflow-wrap:normal; }
+.workspace-pagination { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-top:16px; margin-top:12px; border-top:1px solid var(--mi-border); }
+.workspace-back-link { display:inline-flex; align-items:center; gap:8px; font-size:.85rem; color:var(--mi-primary); font-weight:600; margin-bottom:12px; }
+.workspace-back-link:hover { text-decoration:underline; }
+.workspace-filter { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin-bottom:16px; }
+.workspace-filter > label { flex:1 1 160px; min-width:0; }
+.workspace-filter > .workspace-filter-search { flex:2 1 230px; }
+.workspace-filter > .workspace-filter-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.workspace-confirm-dialog { width:min(440px,calc(100% - 32px)); max-height:calc(100dvh - 32px); padding:24px; margin:auto; border:1px solid var(--mi-border); border-radius:10px; background:white; color:var(--mi-ink); overflow:auto; }
+.workspace-confirm-dialog::backdrop { background:#182f3a70; }
+.workspace-question-preview { max-width:100%; overflow-x:auto; }
+.workspace-main .dashboard-panel .dashboard-empty { margin-block:4px; }
+.workspace-main .nav-pills { flex-wrap:wrap; }
+.workspace-main .nav-pills .nav-link { font-size:.875rem; }
+@media (max-width:640px) { .workspace-filter > label { flex-basis:100%; }.workspace-filter > .workspace-filter-actions { width:100%; }.workspace-filter > .workspace-filter-actions .btn { flex:1; }.workspace-main .dashboard-heading { gap:10px; }.workspace-main .dashboard-heading > div:first-child { flex-basis:100%; }.workspace-main .dashboard-panel .table { font-size:.8125rem; }.workspace-main .dashboard-list-row { gap:8px; } }
+
+/* Small screens: list records are readable cards, not narrowly compressed tables. */
+@media (max-width:640px) {
+ .workspace-main .workspace-list-table,.workspace-main .workspace-list-table tbody { display:block; width:100%; }
+ .workspace-main .workspace-list-table thead { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+ .workspace-main .workspace-list-table tbody { display:grid; gap:10px; }
+ .workspace-main .workspace-list-table tr { display:grid; grid-template-columns:minmax(0,1fr); padding:12px; border:1px solid var(--mi-border); border-radius:8px; background:white; }
+ .workspace-main .workspace-list-table td { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:5px 0; border:0; min-width:0; box-shadow:none; background:transparent; }
+ .workspace-main .workspace-list-table td:first-child { display:block; padding-bottom:9px; margin-bottom:4px; border-bottom:1px solid var(--mi-border); }
+ .workspace-main .workspace-list-table td:not(:first-child):not([data-label="Aksi"])::before { content:attr(data-label) ":"; font-size:.75rem; color:#64748b; min-width:70px; }
+ .workspace-main .workspace-list-table td[data-label="Aksi"] { justify-content:flex-end; padding-top:7px; }
+ .workspace-main .workspace-list-table td[data-label="Aksi"] .btn { min-height:34px; }
+ .workspace-main .workspace-list-table td p { margin-bottom:0; }
+ .workspace-main .dashboard-panel .table:not(.workspace-list-table) { min-width:460px; }
+}
