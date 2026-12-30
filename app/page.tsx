@@ -1,3 +1,5 @@
+import {SubmitButton} from "@/components/submit-button";
+import {FilterForm} from "@/components/filter-form";
 import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -96,11 +98,11 @@ export default async function HomePage() {
         <div className="mi-section-heading">
           <div><h2>Cari materi yang ingin kamu kuasai</h2><p>Temukan latihan berdasarkan mata pelajaran atau topik.</p></div>
         </div>
-        <form action="/bank-soal" className="mt-5 flex flex-wrap items-stretch gap-2 sm:max-w-2xl">
+        <FilterForm action="/bank-soal" className="mt-5 flex flex-wrap items-stretch gap-2 sm:max-w-2xl">
           <label className="sr-only" htmlFor="home-search">Cari materi atau paket soal</label>
           <input className="form-control min-w-0 flex-1" id="home-search" name="q" placeholder="Cari materi, misalnya Operasi Hitung" />
-          <button className="btn btn-primary shrink-0" type="submit"><i className="fa-solid fa-magnifying-glass mr-2" aria-hidden="true"/>Cari latihan</button>
-        </form>
+          <SubmitButton className="btn btn-primary shrink-0" pendingText="Memuat hasil…"><i className="fa-solid fa-magnifying-glass mr-2" aria-hidden="true"/>Cari latihan</SubmitButton>
+        </FilterForm>
         {subjects.length ? <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {subjects.map(subject => <Link href={`/bank-soal?subject=${subject.id}`} key={subject.id} className="mi-subject-card group flex items-start gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#e8f5f2] text-lg text-teal-800"><i className={`fa-solid ${subjectIcon(subject.name)}`} aria-hidden="true"/></span>

@@ -1,5 +1,5 @@
 import { BrandLogo } from "@/components/brand-logo";
-import Link from "next/link";
+import Link from "@/components/navigation-link";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { SiteMobileMenu } from "@/components/site-mobile-menu";

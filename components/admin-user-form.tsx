@@ -1,3 +1,4 @@
+import {SubmitButton} from "@/components/submit-button";
 type UserFormAction = (formData: FormData) => Promise<void>;
 type LevelOption = { id: string; name: string };
 type ClassOption = { id: string; name: string; educationLevel: { name: string } };
@@ -21,6 +22,6 @@ export function AdminUserForm({
     <div className="field"><label>Peran</label><select className="form-select" name="role" defaultValue={user?.role ?? "STUDENT"}><option value="STUDENT">Siswa</option><option value="TEACHER">Guru</option><option value="ADMIN">Admin</option></select></div>
     <div className="field"><label>Jenjang</label><select className="form-select" name="educationLevelId" defaultValue={user?.educationLevelId ?? ""}><option value="">Tidak ditentukan</option>{levels.map((level) => <option value={level.id} key={level.id}>{level.name}</option>)}</select></div>
     <div className="field"><label>Kelas</label><select className="form-select" name="classId" defaultValue={user?.classId ?? ""}><option value="">Tidak ditentukan</option>{classes.map((item) => <option value={item.id} key={item.id}>{item.educationLevel.name} · {item.name}</option>)}</select></div>
-    <button className="btn btn-primary w-fit" type="submit">{user ? "Simpan perubahan" : "Tambah pengguna"}</button>
+    <SubmitButton className="btn btn-primary w-fit" pendingText="Menyimpan…">{user ? "Simpan perubahan" : "Tambah pengguna"}</SubmitButton>
   </form>;
 }

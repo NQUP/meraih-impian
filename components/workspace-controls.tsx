@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/navigation-link";
 
 export function PageNav({page,total,limit,href}:{page:number;total:number;limit:number;href:(page:number)=>string}){
  const last=Math.max(1,Math.ceil(total/limit));

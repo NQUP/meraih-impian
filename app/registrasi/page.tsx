@@ -1,3 +1,4 @@
+import {SubmitButton} from "@/components/submit-button";
 import { AuthLayout } from "@/components/auth-layout";
 import { BrandLogo } from "@/components/brand-logo";
 import Link from "next/link";
@@ -34,7 +35,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
           <label className="block text-sm font-medium text-slate-700" htmlFor="classId">Kelas <span className="font-normal text-slate-400">(opsional)</span></label>
           <select className="form-select" id="classId" name="classId"><option value="">Pilih nanti</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.educationLevel.name} - {item.name}</option>)}</select>
         </div>
-        <button className="btn btn-primary btn-lg w-full" type="submit">Buat akun</button>
+        <SubmitButton className="btn btn-primary btn-lg w-full" pendingText="Membuat akun…">Buat akun</SubmitButton>
       </form>
       <p className="mt-6 text-center text-sm text-slate-500">Sudah punya akun? <Link className="font-semibold text-teal-700 hover:text-teal-800" href="/login">Masuk di sini</Link>.</p>
   </AuthLayout>;

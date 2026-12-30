@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/navigation-link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 
@@ -33,7 +33,7 @@ export function SiteMobileMenu({
         <i aria-hidden="true" className={`text-lg ${isOpen ? "fa-solid fa-xmark" : "fa-solid fa-bars"}`} />
       </button>
       <div
-        className={`${isOpen ? "block" : "hidden"} absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-slate-200 bg-white  shadow-slate-900/10`}
+        className={`${isOpen ? "block mi-route-enter" : "hidden"} absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-slate-200 bg-white  shadow-slate-900/10`}
         id="site-mobile-navigation"
       >
         <nav aria-label="Navigasi utama" className="grid gap-1 p-2">

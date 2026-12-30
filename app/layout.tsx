@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./globals.css";
 import "./workspace-theme.css";
+import "./motion.css";
 import {cookies} from "next/headers";
 import {parseWorkspaceTheme,WORKSPACE_THEME_COOKIE} from "@/lib/workspace-theme";
 import { SiteFooter, SiteHeader } from "@/components/site-header";

@@ -1,4 +1,5 @@
 "use client";
+import {PendingLabel} from "@/components/loading-indicator";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -102,12 +103,12 @@ export function QuizPlayer({attemptId,title,expiresAt,serverNow,questions,initia
         {expired&&<p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Waktu selesai. Hanya jawaban yang diterima server sebelum batas waktu yang dihitung.</p>}
       </section>
       <aside className="self-start rounded-lg border border-slate-200 bg-white p-6 lg:sticky lg:top-24">
-        <h2 className="text-lg font-bold">Progres latihan</h2><p className="mt-1 text-sm text-slate-500">{count} dari {questions.length} terjawab</p><div className="mt-4 h-2 rounded-full bg-slate-100"><div style={{width:`${progress}%`}} className="h-full rounded-full bg-teal-700"/></div>
+        <h2 className="text-lg font-bold">Progres latihan</h2><p className="mt-1 text-sm text-slate-500">{count} dari {questions.length} terjawab</p><div className="mt-4 h-2 rounded-full bg-slate-100"><div style={{width:`${progress}%`}} className="h-full rounded-full bg-teal-700 transition-[width] duration-200"/></div>
         <div className="my-6 grid grid-cols-5 gap-2">{questions.map((q,i)=><button aria-label={`Soal ${i+1}${marked.includes(q.id)?", ragu-ragu":""}`} type="button" key={q.id} onClick={()=>setCurrent(i)} className={`btn btn-sm aspect-square ${i===current?"ring-2 ring-teal-700 ring-offset-2":""} ${marked.includes(q.id)?"btn-warning":answers[q.id]?"btn-primary":"btn-outline-secondary"}`}>{i+1}</button>)}</div>
         <div className="mb-5 flex flex-wrap gap-3 text-xs text-slate-500"><span><b className="mr-1 inline-block size-3 rounded bg-teal-700"/>Terjawab</span><span><b className="mr-1 inline-block size-3 rounded bg-yellow-400"/>Ragu</span><span><b className="mr-1 inline-block size-3 rounded border border-slate-400 bg-white"/>Kosong</span></div>
-        <button type="button" disabled={busy} onClick={()=>expired?void submit():setConfirm(true)} className="btn btn-primary w-full">{busy?"Mengirim…":failed?"Coba kumpulkan lagi":"Kumpulkan jawaban"}</button>
+        <button type="button" disabled={busy} aria-busy={busy} onClick={()=>expired?void submit():setConfirm(true)} className="btn btn-primary w-full"><PendingLabel pending={busy} pendingText="Mengirim…">{failed?"Coba kumpulkan lagi":"Kumpulkan jawaban"}</PendingLabel></button>
       </aside>
     </main>
-    {confirm&&<div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4" onClick={()=>setConfirm(false)}><section role="dialog" aria-modal="true" aria-label="Konfirmasi pengumpulan" onClick={e=>e.stopPropagation()} className="w-full max-w-md rounded-lg bg-white p-6"><h2 className="text-xl font-bold">Siap mengumpulkan?</h2><p className="mt-3 text-slate-600">{count} terjawab, {questions.length-count} belum dijawab, dan {marked.length} ditandai ragu-ragu. Jawaban tidak bisa diubah setelah dikumpulkan.</p><div className="mt-6 flex gap-3"><button autoFocus type="button" onClick={()=>setConfirm(false)} className="btn btn-outline-secondary flex-1">Periksa lagi</button><button type="button" onClick={()=>{setConfirm(false);void submit();}} className="btn btn-primary flex-1">Kumpulkan</button></div></section></div>}
+    {confirm&&<div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4" onClick={()=>setConfirm(false)}><section role="dialog" aria-modal="true" aria-label="Konfirmasi pengumpulan" onClick={e=>e.stopPropagation()} className="w-full max-w-md rounded-lg bg-white p-6 mi-dialog-enter"><h2 className="text-xl font-bold">Siap mengumpulkan?</h2><p className="mt-3 text-slate-600">{count} terjawab, {questions.length-count} belum dijawab, dan {marked.length} ditandai ragu-ragu. Jawaban tidak bisa diubah setelah dikumpulkan.</p><div className="mt-6 flex gap-3"><button autoFocus type="button" onClick={()=>setConfirm(false)} className="btn btn-outline-secondary flex-1">Periksa lagi</button><button type="button" onClick={()=>{setConfirm(false);void submit();}} className="btn btn-primary flex-1">Kumpulkan</button></div></section></div>}
   </div>;
 }

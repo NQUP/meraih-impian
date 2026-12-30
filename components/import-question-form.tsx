@@ -1,8 +1,9 @@
 "use client";
+import {PendingLabel} from "@/components/loading-indicator";
 
 import {questionTypeLabels,type QuestionType} from "@/lib/question-types";
 import { useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
+import {SubmitButton} from "@/components/submit-button";
 
 type Subject = {id:string;name:string;levelId:string;levelName:string;classId:string|null;className:string|null};
 type Topic = {id:string;name:string;subjectId:string};
@@ -10,8 +11,7 @@ type Row = {code:string;content:string;correctAnswer:string;questionType:Questio
 const general="GENERAL";
 
 function ConfirmImport({ count }: {count:number}){
- const {pending}=useFormStatus();
- return <button className="btn btn-primary" type="submit" disabled={pending}>{pending?"Mengimpor…":`Konfirmasi impor ${count} soal`}</button>;
+ return <SubmitButton pendingText="Mengimpor…">Konfirmasi impor {count} soal</SubmitButton>;
 }
 
 export function ImportQuestionForm({subjects,topics,action,previewUrl}:{
@@ -61,7 +61,7 @@ export function ImportQuestionForm({subjects,topics,action,previewUrl}:{
   </select></div>
   <div className="field field-wide question-import-file"><label htmlFor="import-file">File soal</label><input id="import-file" className="form-control" name="file" type="file" accept=".csv,.xlsx" required aria-describedby="question-import-file-help"/><small id="question-import-file-help" className="text-slate-500">Excel (.xlsx) atau CSV UTF-8 · Maksimal 200 soal / 500 KB.<br/>Hapus atau ganti baris contoh sebelum mengunggah file.</small></div>
   <div className="field-wide question-import-actions">
-   <button className={`btn ${rows.length?"btn-outline-secondary":"btn-primary"}`} type="button" onClick={()=>void preview()} disabled={busy||!subject}><i className={`fa-solid ${busy?"fa-spinner fa-spin":"fa-file-circle-check"} mr-2`} aria-hidden="true"/>{busy?"Memeriksa file…":rows.length?"Validasi ulang":"Validasi & pratinjau"}</button>
+   <button className={`btn ${rows.length?"btn-outline-secondary":"btn-primary"}`} type="button" onClick={()=>void preview()} disabled={busy||!subject} aria-busy={busy}><PendingLabel pending={busy} pendingText="Memeriksa file…"><i className="fa-solid fa-file-circle-check me-1" aria-hidden="true"/> {rows.length?"Validasi ulang":"Validasi & pratinjau"}</PendingLabel></button>
   </div>
   {error&&<p className="field-wide alert alert-danger" role="alert">{error}</p>}
   {rows.length>0&&<>

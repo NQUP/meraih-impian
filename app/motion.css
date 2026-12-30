@@ -1,0 +1,92 @@
+/* Shared motion: short, interruptible transitions with no artificial navigation delay. */
+.workspace-subnav-collapse {
+ display:grid;
+ grid-template-rows:0fr;
+ opacity:0;
+ visibility:hidden;
+ transition:grid-template-rows 220ms cubic-bezier(.2,.8,.2,1),opacity 150ms ease,visibility 0s linear 220ms;
+}
+.workspace-subnav-collapse.is-open {
+ grid-template-rows:1fr;
+ opacity:1;
+ visibility:visible;
+ transition-delay:0s;
+}
+.workspace-subnav-inner {min-height:0;overflow:hidden;}
+.workspace-nav-chevron {transition:transform 220ms cubic-bezier(.2,.8,.2,1);}
+.workspace-nav-group[aria-expanded=true] .workspace-nav-chevron {transform:rotate(90deg);}
+.workspace-nav .workspace-nav-item {transition:background-color 150ms ease,color 150ms ease,box-shadow 150ms ease;}
+.workspace-layout .workspace-notification,.workspace-account-toggle.btn,.workspace-avatar {transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease;}
+.workspace-account-toggle[aria-expanded=true] > i:last-child {transform:rotate(180deg);}
+.workspace-account-toggle > i:last-child {transition:transform 180ms ease;}
+.workspace-account-dropdown.dropdown-menu {
+ display:block;
+ opacity:0;
+ visibility:hidden;
+ pointer-events:none;
+ transform:translateY(-5px) scale(.985);
+ transform-origin:top right;
+ transition:opacity 150ms ease,transform 180ms cubic-bezier(.2,.8,.2,1),visibility 0s linear 180ms;
+}
+.workspace-account-dropdown.dropdown-menu.show {
+ opacity:1;
+ visibility:visible;
+ pointer-events:auto;
+ transform:none;
+ transition-delay:0s;
+}
+@media(max-width:1023px){
+ .workspace-layout .workspace-sidebar-modern, .workspace-layout .workspace-sidebar-modern.is-open {
+  position:fixed; display:flex; top:64px; inset-inline:0; max-height:calc(100dvh - 64px); overflow-y:auto;
+  z-index:35; box-shadow:0 8px 20px #22374018;
+  transform:translateY(-12px); opacity:0; visibility:hidden; pointer-events:none;
+  transition:opacity 180ms ease,transform 220ms cubic-bezier(.2,.8,.2,1),visibility 0s linear 220ms;
+ }
+ .workspace-layout .workspace-sidebar-modern.is-open {transform:none;opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s;}
+ .workspace-mobile-backdrop {opacity:0;visibility:hidden;pointer-events:none;transition:opacity 180ms ease,visibility 0s linear 180ms;}
+ .workspace-mobile-backdrop.is-open {opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s;}
+}
+@keyframes mi-enter {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes mi-fade {from{opacity:0}to{opacity:1}}
+.workspace-main > .dashboard-page:not(.mi-page-loading), .mi-route-enter {animation:mi-enter 200ms ease-out both;}
+dialog[open], .mi-dialog-enter {animation:mi-enter 180ms ease-out both;}
+dialog[open]::backdrop {animation:mi-fade 160ms ease-out;}
+@media(hover:hover){
+ .workspace-layout :is(.dashboard-metric-link,.card-link,.dashboard-task,.dashboard-list-row) {transition:background-color 160ms ease,border-color 160ms ease,color 160ms ease;}
+}
+.mi-spinner {vertical-align:-.1em;flex-shrink:0;}
+button[aria-busy=true] {cursor:progress;}
+/* The fixed progress bar uses Next Link's real pending state, not a timer for navigation. */
+.navigation-progress {
+ position:fixed;inset:0 0 auto;z-index:100;pointer-events:none;
+ height:3px;overflow:hidden;background:#86c7ba44;
+ opacity:0;animation:mi-fade 120ms ease-out 140ms forwards;
+}
+.navigation-progress::after {
+ content:"";position:absolute;inset-block:0;left:0;width:35%;
+ background:var(--workspace-link,#176c73);
+ animation:mi-progress 1.05s ease-in-out infinite;
+}
+@keyframes mi-progress {from{transform:translateX(-110%)}to{transform:translateX(390%)}}
+.mi-page-loading {position:relative;color:var(--workspace-muted,#536a6d);min-height:380px;}
+.mi-loading-heading {display:grid;gap:10px;margin-bottom:14px;}
+.mi-loading-message {display:flex;align-items:center;gap:8px;font-size:.85rem;margin-bottom:18px;}
+.mi-loading-cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px;}
+.mi-skeleton-panel {background:var(--workspace-panel,#f7faf8);border:1px solid var(--workspace-line,#dbe7e1);border-radius:10px;padding:18px;display:grid;gap:13px;}
+.mi-skeleton {
+ position:relative;overflow:hidden;border-radius:6px;background:var(--workspace-line,#d9e5e0);
+}
+.mi-skeleton::after {content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent,var(--workspace-hover,#f0f6f2),transparent);transform:translateX(-100%);animation:mi-shimmer 1.35s ease-in-out infinite;}
+@keyframes mi-shimmer {to{transform:translateX(100%)}}
+.mi-skeleton-title {height:28px;width:min(220px,70%);}
+.mi-skeleton-caption {height:12px;width:min(150px,78%);}
+.mi-skeleton-value {height:30px;width:55%;}
+.mi-skeleton-row {height:40px;}
+@media(max-width:640px){.mi-loading-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.mi-loading-cards > :last-child{display:none;}.mi-skeleton-panel{padding:14px;}}
+@media(prefers-reduced-motion:reduce){
+ .mi-skeleton::after,.navigation-progress::after {animation:none!important;transform:none;}
+ .navigation-progress {opacity:1;animation:none!important;}
+ .mi-spinner {animation:none!important;border-right-color:currentColor;}
+ .workspace-main > .dashboard-page,.mi-route-enter,dialog[open],.mi-dialog-enter {animation:none!important;}
+ .workspace-subnav-collapse,.workspace-account-dropdown,.workspace-sidebar-modern,.workspace-mobile-backdrop {transition:none!important;}
+}

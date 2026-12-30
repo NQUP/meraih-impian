@@ -1,3 +1,4 @@
+import {SubmitButton} from "@/components/submit-button";
 import { AuthLayout } from "@/components/auth-layout";
 import { BrandLogo } from "@/components/brand-logo";
 import Link from "next/link";
@@ -20,7 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <div className="flex items-center justify-between gap-3"><label className="block text-sm font-medium text-slate-700" htmlFor="password">Kata sandi</label><Link href="/lupa-password" className="text-sm font-semibold text-teal-800">Lupa kata sandi?</Link></div>
           <input className="form-control form-control-lg w-full" id="password" type="password" name="password" placeholder="Kata sandi" autoComplete="current-password" required />
         </div>
-        <button className="btn btn-primary btn-lg w-full" type="submit">Masuk</button>
+        <SubmitButton className="btn btn-primary btn-lg w-full" pendingText="Masuk…">Masuk</SubmitButton>
       </form>
       <p className="mt-6 text-center text-sm text-slate-500">Belum punya akun? <Link className="font-semibold text-teal-700 hover:text-teal-800" href="/registrasi">Daftar sebagai siswa</Link>.</p>
   </AuthLayout>;

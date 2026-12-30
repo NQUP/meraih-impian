@@ -1,4 +1,5 @@
 "use client";
+import {PendingLabel} from "@/components/loading-indicator";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -13,5 +14,5 @@ export function FavoriteButton({ questionId, initiallyFavorite = false }: { ques
     if (response.ok) { setFavorite(!favorite); router.refresh(); }
     } catch { /* Keep the existing favorite state. */ } finally {setPending(false); }
   }
-  return <button type="button" disabled={pending} aria-pressed={favorite} onClick={() => void toggle()} className={`btn btn-sm ${favorite ? "btn-warning" : "btn-outline-secondary"}`}>{favorite ? "★ Tersimpan" : "☆ Favorit"}</button>;
+  return <button type="button" disabled={pending} aria-busy={pending} aria-pressed={favorite} onClick={() => void toggle()} className={`btn btn-sm ${favorite ? "btn-warning" : "btn-outline-secondary"}`}><PendingLabel pending={pending} pendingText="Memproses…">{favorite ? "★ Tersimpan" : "☆ Favorit"}</PendingLabel></button>;
 }

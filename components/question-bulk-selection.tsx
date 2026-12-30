@@ -1,4 +1,5 @@
 "use client";
+import {PendingLabel} from "@/components/loading-indicator";
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
 import {useRouter} from "next/navigation";
 import {runQuestionBulk,selectFilteredQuestions} from "@/app/question-bulk-actions";
@@ -74,7 +75,7 @@ export function QuestionBulkSelection({scope,filter,rows,total,children}:{scope:
     <p className="text-sm font-semibold text-teal-800" aria-live="polite">{count.toLocaleString("id-ID")} soal dipilih</p>
    </div>
    <div className="flex flex-wrap items-center gap-2">
-    {total>rows.length&&<button type="button" className="btn btn-outline-primary btn-sm" disabled={disabled||total>MAX_BULK_QUESTIONS||count===total} onClick={()=>void selectAll()}>{busy?"Memuat pilihan…":`Pilih semua ${total.toLocaleString("id-ID")} sesuai filter`}</button>}
+    {total>rows.length&&<button type="button" className="btn btn-outline-primary btn-sm" disabled={disabled||total>MAX_BULK_QUESTIONS||count===total} onClick={()=>void selectAll()} aria-busy={busy}><PendingLabel pending={busy} pendingText="Memuat pilihan…">{`Pilih semua ${total.toLocaleString("id-ID")} sesuai filter`}</PendingLabel></button>}
     {count>0&&<button type="button" className="btn btn-outline-secondary btn-sm" disabled={disabled} onClick={()=>{setSelected(new Map());setError("");}}>Batalkan pilihan</button>}
    </div>
    {total>MAX_BULK_QUESTIONS&&<p className="text-xs text-slate-500">Persempit filter hingga maksimal 5.000 soal untuk memilih seluruh hasil.</p>}
@@ -93,7 +94,7 @@ export function QuestionBulkSelection({scope,filter,rows,total,children}:{scope:
     {confirm==="publish"&&<p className="mt-3 text-sm font-semibold">Dengan melanjutkan, kamu menyatakan seluruh soal terpilih sudah diperiksa.</p>}
     {confirm==="revision"&&<label className="block mt-3"><span className="form-label">Catatan revisi</span><textarea className="form-control" rows={3} minLength={5} maxLength={500} required value={note} onChange={e=>setNote(e.target.value)} disabled={processing}/></label>}
     {error&&<p role="alert" className="alert alert-danger mt-3 mb-0">{error}</p>}
-    <div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" className="btn btn-outline-secondary" disabled={processing} onClick={close} autoFocus>Batal</button><button type="button" className={`btn ${confirm==="delete"?"btn-danger":"btn-primary"}`} disabled={processing||(confirm==="revision"&&note.trim().length<5)} onClick={()=>void execute()}>{processing?"Memproses…":labels[confirm]}</button></div>
+    <div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" className="btn btn-outline-secondary" disabled={processing} onClick={close} autoFocus>Batal</button><button type="button" className={`btn ${confirm==="delete"?"btn-danger":"btn-primary"}`} disabled={processing||(confirm==="revision"&&note.trim().length<5)} onClick={()=>void execute()} aria-busy={processing}><PendingLabel pending={processing}>{labels[confirm]}</PendingLabel></button></div>
    </>}
   </dialog>
  </SelectionContext.Provider>;

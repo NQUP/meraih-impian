@@ -1,1 +1,10 @@
-export default function Loading(){return <div className="dashboard-page" role="status" aria-label="Memuat halaman"><div className="animate-pulse space-y-4"><div className="h-8 w-48 max-w-full rounded bg-slate-200"/><div className="h-4 w-72 max-w-full rounded bg-slate-200"/><div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4"><div className="h-6 w-2/3 rounded bg-slate-100"/><div className="h-12 rounded bg-slate-100"/><div className="h-12 rounded bg-slate-100"/></div></div><span className="sr-only">Memuat…</span></div>}
+import {Spinner} from "@/components/loading-indicator";
+
+export default function Loading(){
+ return <div className="dashboard-page mi-page-loading" role="status" aria-label="Memuat halaman">
+  <div className="mi-loading-heading" aria-hidden="true"><div className="mi-skeleton mi-skeleton-title"/><div className="mi-skeleton mi-skeleton-caption"/></div>
+  <div className="mi-loading-message"><Spinner/> Memuat halaman…</div>
+  <div aria-hidden="true" className="mi-loading-cards">{[0,1,2].map(i=><div key={i} className="mi-skeleton-panel"><div className="mi-skeleton mi-skeleton-caption"/><div className="mi-skeleton mi-skeleton-value"/></div>)}</div>
+  <div className="mi-skeleton-panel mi-loading-body" aria-hidden="true">{[0,1,2,3].map(i=><div key={i} className="mi-skeleton mi-skeleton-row"/>)}</div>
+ </div>;
+}

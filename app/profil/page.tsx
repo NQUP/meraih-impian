@@ -33,15 +33,15 @@ export default async function Profile({searchParams}:{searchParams:Promise<{mess
           {student?<><div className="field"><label htmlFor="level">Jenjang</label><select className="form-select" id="level" name="educationLevelId" defaultValue={user.educationLevelId??""}><option value="">Pilih jenjang</option>{levels.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></div>
             <div className="field"><label htmlFor="class">Kelas</label><select className="form-select" id="class" name="classId" defaultValue={user.classId??""}><option value="">Pilih kelas</option>{classes.map(c=><option key={c.id} value={c.id}>{c.educationLevel.name} · {c.name}</option>)}</select></div>
             <div className="field field-wide"><label htmlFor="goal">Target soal per hari</label><input className="form-control" id="goal" name="dailyGoal" type="number" min="5" max="200" defaultValue={user.dailyGoal} required/></div></>:null}
-          <button className="btn btn-primary w-fit">Simpan profil</button>
+          <SubmitButton className="btn btn-primary w-fit" pendingText="Menyimpan…">Simpan profil</SubmitButton>
         </form>
-        {!user.emailVerifiedAt&&emailConfigured()&&<form action={sendVerification}><button className="btn btn-outline-primary btn-sm mt-4">Kirim tautan verifikasi</button></form>}
+        {!user.emailVerifiedAt&&emailConfigured()&&<form action={sendVerification}><SubmitButton className="btn btn-outline-primary btn-sm mt-4" pendingText="Mengirim…">Kirim tautan verifikasi</SubmitButton></form>}
       </DashboardPanel>
       <DashboardPanel title="Keamanan akun">
         <form action={changePassword} className="form-grid">
           <div className="field field-wide"><label htmlFor="current">Kata sandi lama</label><input className="form-control" id="current" name="current" type="password" autoComplete="current-password" required/></div>
           <div className="field field-wide"><label htmlFor="password">Kata sandi baru</label><input className="form-control" id="password" name="password" type="password" minLength={8} maxLength={72} autoComplete="new-password" required/></div>
-          <button className="btn btn-primary w-fit">Ubah kata sandi</button>
+          <SubmitButton className="btn btn-primary w-fit" pendingText="Memperbarui…">Ubah kata sandi</SubmitButton>
         </form><p className="mt-4 text-xs text-slate-500">Perubahan kata sandi mengeluarkan semua sesi lama.</p>
       </DashboardPanel>
     </div>
