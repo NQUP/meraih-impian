@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./globals.css";
+import "./workspace-theme.css";
+import {cookies} from "next/headers";
+import {parseWorkspaceTheme,WORKSPACE_THEME_COOKIE} from "@/lib/workspace-theme";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
@@ -21,7 +24,8 @@ function HeaderFallback() {
 
 export const dynamic = "force-dynamic";
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const session=await getSession();
+  const [session,cookieStore]=await Promise.all([getSession(),cookies()]);
+  const theme=parseWorkspaceTheme(cookieStore.get(WORKSPACE_THEME_COOKIE)?.value);
   const unread=session?await prisma.notification.count({where:{userId:session.id,readAt:null}}):0;
-  return <html lang="id"><body><AppShell user={session?{name:session.name,email:session.email,role:session.role,unread,avatarUrl:session.avatar?"/api/profile/avatar?v="+session.avatar.updatedAt.getTime():null}:null} header={<Suspense fallback={<HeaderFallback />}><SiteHeader /></Suspense>} footer={<SiteFooter />}>{children}</AppShell></body></html>;
+  return <html lang="id"><body><AppShell initialTheme={theme} user={session?{name:session.name,email:session.email,role:session.role,unread,avatarUrl:session.avatar?"/api/profile/avatar?v="+session.avatar.updatedAt.getTime():null}:null} header={<Suspense fallback={<HeaderFallback />}><SiteHeader /></Suspense>} footer={<SiteFooter />}>{children}</AppShell></body></html>;
 }

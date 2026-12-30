@@ -6,6 +6,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions";
+import {workspaceThemeCookie,type WorkspaceTheme} from "@/lib/workspace-theme";
 import { activeWorkspaceLink, isGroup, workspace, workspaceRoute, type NavGroup, type NavLink, type WorkspaceRole } from "@/lib/workspace-navigation";
 
 type WorkspaceUser = { name:string; email:string; role:WorkspaceRole; unread:number; avatarUrl:string|null };
@@ -33,7 +34,7 @@ function SidebarGroup({group,activeHref,onNavigate}:{group:NavGroup;activeHref?:
   </div>;
 }
 
-function AccountMenu({user,onNavigate}:{user:WorkspaceUser;onNavigate:()=>void}){
+function AccountMenu({user,onNavigate,theme,onThemeChange}:{user:WorkspaceUser;onNavigate:()=>void;theme:WorkspaceTheme;onThemeChange:(theme:WorkspaceTheme)=>void}){
   const [open,setOpen]=useState(false);
   const root=useRef<HTMLDivElement>(null);
   const trigger=useRef<HTMLButtonElement>(null);
@@ -61,12 +62,20 @@ function AccountMenu({user,onNavigate}:{user:WorkspaceUser;onNavigate:()=>void})
       <Link className="dropdown-item" href="/" onClick={close}><i className="fa-solid fa-globe" aria-hidden="true"/> Lihat website</Link>
       <Link className="dropdown-item" href="/tentang#bantuan" onClick={close}><i className="fa-regular fa-circle-question" aria-hidden="true"/> Pusat bantuan</Link>
       <hr className="dropdown-divider"/>
+      <div className="workspace-theme-choice px-3 py-2">
+        <p className="text-xs font-semibold mb-2" id={id+"-theme"}>Tema tampilan</p>
+        <div role="group" aria-labelledby={id+"-theme"} className="flex gap-2">
+          <button type="button" className={"btn btn-sm flex-1 "+(theme==="soft"?"btn-primary":"btn-outline-secondary")} aria-pressed={theme==="soft"} onClick={()=>onThemeChange("soft")}><i className="fa-regular fa-sun me-1" aria-hidden="true"/> Terang</button>
+          <button type="button" className={"btn btn-sm flex-1 "+(theme==="dark"?"btn-primary":"btn-outline-secondary")} aria-pressed={theme==="dark"} onClick={()=>onThemeChange("dark")}><i className="fa-regular fa-moon me-1" aria-hidden="true"/> Gelap</button>
+        </div>
+      </div>
+      <hr className="dropdown-divider"/>
       <form action={logoutAction}><button type="submit" className="dropdown-item text-danger"><i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"/> Keluar</button></form>
     </div>
   </div>;
 }
 
-function WorkspaceLayout({user,pathname,tab,children}:{user:WorkspaceUser;pathname:string;tab:string|null;children:React.ReactNode}){
+function WorkspaceLayout({user,pathname,tab,children,theme,onThemeChange}:{user:WorkspaceUser;pathname:string;tab:string|null;children:React.ReactNode;theme:WorkspaceTheme;onThemeChange:(theme:WorkspaceTheme)=>void}){
   const config=workspace[user.role];
   const active=activeWorkspaceLink(user.role,pathname,tab);
   const currentGroup=config.navigation.find(entry=>isGroup(entry)&&entry.children.some(item=>item.href===active?.href));
@@ -82,24 +91,24 @@ function WorkspaceLayout({user,pathname,tab,children}:{user:WorkspaceUser;pathna
     return()=>document.removeEventListener("keydown",escape);
   },[mobileOpen]);
   function closeMobile(){setMobileRoute(null);}
-  return <div className="mi-workspace workspace-layout">
+  return <div className="mi-workspace workspace-layout" data-workspace-role={user.role.toLowerCase()} data-workspace-theme={theme} data-bs-theme={theme==="dark"?"dark":"light"}>
     <header className="workspace-headbar">
       <div className="flex min-w-0 items-center gap-2">
         <button type="button" className="btn btn-outline-secondary btn-sm workspace-menu-toggle" aria-expanded={mobileOpen} aria-controls={navId} aria-label={mobileOpen?"Tutup menu":"Buka menu"} onClick={()=>setMobileRoute(mobileOpen?null:routeKey)}>
           <i className={`fa-solid ${mobileOpen?"fa-xmark":"fa-bars"}`} aria-hidden="true"/>
         </button>
-        <Link href={config.home} className="workspace-mobile-brand" onClick={closeMobile}><BrandLogo/></Link>
+        <Link href={config.home} className="workspace-mobile-brand" onClick={closeMobile}><BrandLogo theme={theme==="dark"?"dark":"light"}/></Link>
         <div className="workspace-breadcrumb" aria-label="Halaman aktif">
           <span>{currentGroup?.label??config.title}</span>
           <i className="fa-solid fa-chevron-right" aria-hidden="true"/>
           <strong>{pageLabel}</strong>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2"><Link className="workspace-notification" href="/notifikasi" aria-label={user.unread?user.unread+" notifikasi belum dibaca":"Notifikasi"} onClick={closeMobile}><i className="fa-regular fa-bell" aria-hidden="true"/>{user.unread>0&&<span className="workspace-notification-count">{user.unread>99?"99+":user.unread}</span>}</Link><AccountMenu key={routeKey} user={user} onNavigate={closeMobile}/></div>
+      <div className="flex shrink-0 items-center gap-2"><Link className="workspace-notification" href="/notifikasi" aria-label={user.unread?user.unread+" notifikasi belum dibaca":"Notifikasi"} onClick={closeMobile}><i className="fa-regular fa-bell" aria-hidden="true"/>{user.unread>0&&<span className="workspace-notification-count">{user.unread>99?"99+":user.unread}</span>}</Link><AccountMenu key={routeKey} user={user} onNavigate={closeMobile} theme={theme} onThemeChange={onThemeChange}/></div>
     </header>
     {mobileOpen&&<button type="button" aria-label="Tutup navigasi" className="workspace-mobile-backdrop" onClick={closeMobile}/>}
     <aside id={navId} className={`workspace-sidebar workspace-sidebar-modern ${mobileOpen?"is-open":""}`}>
-      <Link href={config.home} className="workspace-desktop-brand"><BrandLogo/></Link>
+      <Link href={config.home} className="workspace-desktop-brand"><BrandLogo theme="dark"/></Link>
       <div className="workspace-role-label">{user.role==="ADMIN"?"Administrasi":user.role==="TEACHER"?"Ruang guru":"Ruang belajar"}</div>
       <nav className="nav flex-column workspace-nav" aria-label={`Navigasi ${config.title.toLowerCase()}`}>
         {config.navigation.map(entry=>isGroup(entry)?
@@ -111,10 +120,12 @@ function WorkspaceLayout({user,pathname,tab,children}:{user:WorkspaceUser;pathna
   </div>;
 }
 
-export function AppShell({user,header,footer,children}:{user:WorkspaceUser|null;header:React.ReactNode;footer:React.ReactNode;children:React.ReactNode}){
+export function AppShell({user,header,footer,children,initialTheme}:{user:WorkspaceUser|null;header:React.ReactNode;footer:React.ReactNode;children:React.ReactNode;initialTheme:WorkspaceTheme}){
   const pathname=usePathname();
   const search=useSearchParams();
+  const [theme,setTheme]=useState(initialTheme);
+  function changeTheme(value:WorkspaceTheme){setTheme(value);document.cookie=workspaceThemeCookie(value,window.location.protocol==="https:");}
   if(pathname.includes("/kerjakan") || (pathname.startsWith("/admin")&&user?.role!=="ADMIN")) return <main className="min-h-screen bg-white">{children}</main>;
-  if(user&&workspaceRoute(user.role,pathname))return <WorkspaceLayout key={user.role} user={user} pathname={pathname} tab={search.get("tab")} >{children}</WorkspaceLayout>;
+  if(user&&workspaceRoute(user.role,pathname))return <WorkspaceLayout key={user.role} user={user} pathname={pathname} tab={search.get("tab")} theme={theme} onThemeChange={changeTheme}>{children}</WorkspaceLayout>;
   return <><div>{header}</div><main>{children}</main><div>{footer}</div></>;
 }
