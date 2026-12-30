@@ -1,3 +1,4 @@
+import { QuestionAnswerFields } from "@/components/question-answer-fields";
 import { QuestionImageField } from "@/components/question-image-field";
 import Link from "next/link";
 import { deleteResourceAction, updateQuestionAction } from "@/app/actions";
@@ -19,7 +20,6 @@ export default async function QuestionManager({ searchParams }: { searchParams: 
     prisma.topic.findMany({ include: { subject: {include:{educationLevel:true,class:true}} }, orderBy: { name: "asc" } }),
     edit ? prisma.question.findUnique({ where: { id: edit }, include: { options: { orderBy: { sortOrder: "asc" } } } }) : null,
   ]);
-  const option = (label: string) => selected?.options.find((item) => item.label === label)?.content ?? "";
 
   return <>
     <PageIntro eyebrow="Konten pembelajaran" title="Bank soal admin" description="Tambahkan, cari, perbarui, dan hapus soal tanpa bergantung pada data demonstrasi." />
@@ -47,11 +47,11 @@ export default async function QuestionManager({ searchParams }: { searchParams: 
           <div className="field"><label>Mata pelajaran</label><select className="form-select" name="subjectId" defaultValue={selected.subjectId}>{subjects.map((item) => <option key={item.id} value={item.id}>{item.educationLevel.name} · {item.class?.name??"Umum"} · {item.name}</option>)}</select></div>
           <div className="field"><label>Topik</label><select className="form-select" name="topicId" defaultValue={selected.topicId ?? ""}><option value="">Tidak spesifik</option>{topics.map((item) => <option key={item.id} value={item.id}>{item.subject.educationLevel.name} · {item.subject.class?.name??"Umum"} · {item.subject.name} · {item.name}</option>)}</select></div>
           <div className="field"><label>Kesulitan</label><select className="form-select" name="difficulty" defaultValue={selected.difficulty}><option value="1">Mudah</option><option value="2">Sedang</option><option value="3">Sulit</option></select></div>
-          <div className="field"><label>Kunci jawaban</label><select className="form-select" name="correctAnswer" defaultValue={selected.correctAnswer}><option>A</option><option>B</option><option>C</option><option>D</option></select></div>
+          
           <QuestionImageField key={selected.id} initial={selected.imageUrl??""} /><div className="field"><label>Semester</label><select className="form-select" name="semester" defaultValue={selected.semester?.toString()??""}><option value="">Semua</option><option value="1">1</option><option value="2">2</option></select></div><div className="field"><label>Kurikulum</label><input className="form-control" name="curriculum" maxLength={80} defaultValue={selected.curriculum??""}/></div><div className="field field-wide"><label>Pertanyaan</label><small className="text-xs text-slate-500">Rumus: gunakan <code>{String.raw`\(\frac{1}{2}\)`}</code> untuk pecahan.</small><textarea className="form-control" name="content" defaultValue={selected.content} required /></div>
-          {["A", "B", "C", "D"].map((label) => <div className="field" key={label}><label>Opsi {label}</label><input className="form-control" name={`option${label}`} defaultValue={option(label)} required /></div>)}
+          <QuestionAnswerFields key={selected.id} initialType={selected.questionType} initialKey={selected.correctAnswer} initialOptions={selected.options.map(o=>({label:o.label,content:o.content}))}/>
           <div className="field field-wide"><label>Pembahasan</label><textarea className="form-control" name="explanation" defaultValue={selected.explanation ?? ""} required /></div>
-          <div className="field field-wide rounded-lg border border-teal-100 bg-teal-50 p-4"><h3 className="font-bold text-teal-900">Preview versi tersimpan</h3><p className="mt-2 whitespace-pre-wrap">{selected.content}</p>{selected.options.map(o=><div key={o.id} className={`mt-2 rounded-lg p-3 ${o.label===selected.correctAnswer?"bg-emerald-100 text-emerald-900":"bg-white"}`}>{o.label}. {o.content}</div>)}<p className="mt-3 text-sm">{selected.explanation}</p></div><button className="btn btn-primary w-fit" type="submit">Simpan perubahan soal</button>
+          <div className="field field-wide rounded-lg border border-teal-100 bg-teal-50 p-4"><h3 className="font-bold text-teal-900">Preview versi tersimpan</h3><p className="mt-2 whitespace-pre-wrap">{selected.content}</p>{selected.options.map(o=><div key={o.id} className={`mt-2 rounded-lg p-3 ${o.isCorrect?"bg-emerald-100 text-emerald-900":"bg-white"}`}>{o.label}. {o.content}</div>)}<p className="mt-3 text-sm">Kunci: {selected.correctAnswer}</p><p className="mt-3 text-sm">{selected.explanation}</p></div><button className="btn btn-primary w-fit" type="submit">Simpan perubahan soal</button>
         </form> : <div className="empty">Pilih satu soal pada panel kiri untuk mengubah seluruh detail, pilihan jawaban, status, dan pembahasannya.</div>}
       </section>
     </div></div></section>

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { saveAttemptAnswer } from "@/lib/attempts";
-const bodySchema = z.object({questionId:z.string().uuid(),selectedLabel:z.string().min(1).max(10).nullable()});
+const bodySchema = z.object({questionId:z.string().uuid(),selectedLabel:z.string().max(200).nullable()});
 export async function PUT(request: Request, { params }: { params: Promise<{ attemptId: string }> }) {
   const session = await getSession();
   if (!session) return NextResponse.json({error:"Unauthorized"},{status:401});

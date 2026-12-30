@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { scoreAnswers,isExpired,type QuizSnapshot } from "../lib/quiz";
 const snapshot:QuizSnapshot={title:"Latihan",slug:"latihan",passingScore:70,type:"TRYOUT",questions:[
- {id:"1",content:"Pertanyaan pertama",imageUrl:null,correctAnswer:"A",explanation:"",options:[{label:"A",content:"Benar"},{label:"B",content:"Salah"}]},
- {id:"2",content:"Pertanyaan kedua",imageUrl:null,correctAnswer:"B",explanation:"",options:[{label:"A",content:"Salah"},{label:"B",content:"Benar"}]},
+ {id:"1",content:"Pertanyaan pertama",imageUrl:null,questionType:"SINGLE_CHOICE",correctAnswer:"A",explanation:"",options:[{label:"A",content:"Benar"},{label:"B",content:"Salah"}]},
+ {id:"2",content:"Pertanyaan kedua",imageUrl:null,questionType:"SINGLE_CHOICE",correctAnswer:"B",explanation:"",options:[{label:"A",content:"Salah"},{label:"B",content:"Benar"}]},
 ]};
 test("penilaian memakai snapshot, mengabaikan soal asing dan pilihan tidak valid",()=>{
  const r=scoreAnswers(snapshot,new Map([["1","A"],["2","Z"],["3","A"]]));

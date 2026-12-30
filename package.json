@@ -12,7 +12,8 @@
         "typecheck": "tsc --noEmit",
         "seed:bank": "node --import tsx prisma/seed-bank.ts",
         "styles:bootstrap": "sass --load-path=node_modules --style=compressed --no-source-map --no-charset --quiet-deps --silence-deprecation=import styles/bootstrap-components.scss app/bootstrap-components.css",
-        "seed:learning": "node --import tsx prisma/seed-learning.ts"
+        "seed:learning": "node --import tsx prisma/seed-learning.ts",
+        "seed:mixed": "node --import tsx prisma/seed-mixed-bank.ts"
     },
     "dependencies": {
         "@auth/prisma-adapter": "^2.11.3",

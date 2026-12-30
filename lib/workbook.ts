@@ -28,7 +28,7 @@ export function checkWorkbookArchive(bytes:Buffer){
    if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw new Error("Deklarasi XML tidak diizinkan.");
    if(/^xl\/worksheets\/[^/]+\.xml$/.test(name)){
     for(const m of xml.matchAll(/<(?:\w+:)?c\b[^>]*\br=["']([A-Z]+)(\d+)["']/g)){
-     if(m[1].length>1||m[1]>"K"||Number(m[2])>201)throw new Error("Dimensi lembar melebihi template.");
+     if(m[1].length>1||m[1]>String.fromCharCode(64+questionHeaders.length)||Number(m[2])>201)throw new Error("Dimensi lembar melebihi template.");
     }
    }
   }
@@ -44,8 +44,10 @@ export async function readRows(file:File):Promise<string[][]>{
  const cells=await readSheet(bytes,1,{detailed:true});
  if(!cells.length||cells.length>201||cells.some(row=>row.length>questionHeaders.length))throw new Error("Gunakan template, maksimal 200 soal.");
  const rows:string[][]=[];
+ const width=cells[0]?.length??0;
  for(const [i,row] of cells.entries()){
-  const values=questionHeaders.map((_,j)=>{
+  if(row.slice(width).some(c=>c?.value!=null||c?.formula))throw new Error(`Baris ${i+1}: kolom melebihi template.`);
+  const values=Array.from({length:width},(_,j)=>{
    const cell=row[j];const value=cell?.value;
    if(cell?.formula)throw new Error(`Baris ${i+1}: rumus tidak diperbolehkan.`);
    if(value===null||value===undefined)return "";

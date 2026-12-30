@@ -13,6 +13,13 @@ enum UserRole {
   ADMIN
 }
 
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  SHORT_ANSWER
+}
+
 enum QuestionStatus {
   DRAFT
   REVIEW
@@ -118,7 +125,8 @@ model Question {
   topicId          String?        @map("topic_id") @db.Uuid
   educationLevelId String         @map("education_level_id") @db.Uuid
   classId          String?        @map("class_id") @db.Uuid
-  correctAnswer    String         @map("correct_answer") @db.VarChar(10)
+  questionType     QuestionType   @default(SINGLE_CHOICE) @map("question_type")
+  correctAnswer    String         @map("correct_answer")
   explanation      String?
   reviewNote       String?        @map("review_note") @db.VarChar(500)
   difficulty       Int            @default(1)
@@ -211,6 +219,7 @@ model Quiz {
   endsAt DateTime? @map("ends_at")
   maxAttempts Int? @map("max_attempts")
   premium Boolean @default(false)
+  generatedPractice Boolean @default(false) @map("generated_practice")
   semester        Int?
   curriculum      String?    @db.VarChar(80)
   durationMinutes Int        @default(30) @map("duration_minutes")
@@ -285,7 +294,7 @@ model QuizAnswer {
   id               String   @id @default(uuid()) @db.Uuid
   attemptId        String   @map("attempt_id") @db.Uuid
   questionId       String   @map("question_id") @db.Uuid
-  selectedLabel    String?  @map("selected_label") @db.VarChar(10)
+  selectedLabel    String?  @map("selected_label")
   isCorrect        Boolean? @map("is_correct")
   timeSpentSeconds Int      @default(0) @map("time_spent_seconds")
   createdAt        DateTime @default(now()) @map("created_at")

@@ -30,6 +30,12 @@ jobs:
       - run: npx prisma migrate deploy
       - run: npm run seed:learning
       - run: npm run seed:learning
+      - run: npm run seed:mixed
+        env:
+          SEED_REVIEW_BANK: "true"
+      - run: npm run seed:mixed
+        env:
+          SEED_REVIEW_BANK: "true"
       - run: npm run typecheck
       - run: npm test
       - run: node --import tsx --test tests/guided-learning.integration.ts

@@ -12,7 +12,7 @@ export default async function TakeQuizPage({params,searchParams}:{params:Promise
   if(data.status==="COMPLETED")redirect(`/hasil/${attempt}`);
   const snapshot=snapshotSchema.parse(data.snapshot);
   if(data.quiz.slug!==slug&&snapshot.slug!==slug)notFound();
-  const questions=snapshot.questions.map(q=>({id:q.id,content:q.content,imageUrl:q.imageUrl,options:q.options}));
+  const questions=snapshot.questions.map(q=>({id:q.id,content:q.content,imageUrl:q.imageUrl,questionType:q.questionType,options:q.options}));
   const initialAnswers=Object.fromEntries(data.answers.flatMap(a=>a.selectedLabel?[[a.questionId,a.selectedLabel]]:[]));
   // The dynamic server render provides an authoritative reference for the client countdown.
   // eslint-disable-next-line react-hooks/purity

@@ -1,4 +1,5 @@
 import "server-only";
+import {questionKey,questionOptions} from "@/lib/question-types";
 import { getSession } from "@/lib/auth";
 import { prepareQuestionImport, questionImportError } from "@/lib/question-import";
 import { allowRequest } from "@/lib/rate-limit";
@@ -11,8 +12,8 @@ export async function previewQuestionImport(req:Request,role:"ADMIN"|"TEACHER"){
  try{
   const {prepared}=await prepareQuestionImport(await req.formData());
   return Response.json({count:prepared.length,rows:prepared.map(q=>({
-   code:q.code,content:q.content,correctAnswer:q.correctAnswer,difficulty:q.difficulty,
-   options:(["A","B","C","D"] as const).map(label=>({label,content:q[`option${label}`]})),
+   code:q.code,content:q.content,correctAnswer:questionKey(q),questionType:q.questionType,difficulty:q.difficulty,
+   options:questionOptions(q),
    explanation:q.explanation
   }))});
  }catch(error){

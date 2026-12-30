@@ -1,4 +1,5 @@
 "use server";
+import { questionKey, questionOptions } from "@/lib/question-types";
 import {Prisma} from "@prisma/client";
 import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
@@ -9,10 +10,9 @@ import {notifyAdmins} from "@/lib/notify-admins";
 import {questionSchema} from "@/lib/validations";
 export async function saveTeacherQuestion(_state:{error:string},form:FormData):Promise<{error:string}>{
  const user=await requireUser();if(user.role!=="TEACHER")redirect("/dashboard");
- const parsed=questionSchema.extend({id:z.string().uuid().or(z.literal("")).optional(),status:z.enum(["DRAFT","REVIEW"])}).safeParse(Object.fromEntries(form));
- if(!parsed.success)return {error:"Periksa kode, pilihan jenjang/kelas/pelajaran, isi soal, empat opsi, kunci, dan pembahasan."};
+ const parsed=questionSchema.safeExtend({id:z.string().uuid().or(z.literal("")).optional(),status:z.enum(["DRAFT","REVIEW"])}).safeParse(Object.fromEntries(form));
+ if(!parsed.success)return {error:parsed.error.issues[0]?.code==="custom"?parsed.error.issues[0].message:"Periksa kode, jenjang, kelas, pelajaran, isi soal, jawaban, dan pembahasan."};
  const data=parsed.data;
- if(new Set([data.optionA,data.optionB,data.optionC,data.optionD].map(v=>v.toLowerCase())).size!==4)return {error:"Keempat opsi jawaban harus berbeda."};
  const file=form.get("image");let media:{mimeType:string;data:Uint8Array<ArrayBuffer>}|undefined;
  if(file instanceof File&&file.size){
   if(file.size>500000)return {error:"Gambar maksimal 500 KB."};
@@ -33,10 +33,10 @@ export async function saveTeacherQuestion(_state:{error:string},form:FormData):P
   if(data.topicId&&!await tx.topic.findFirst({where:{id:data.topicId,subjectId:data.subjectId},select:{id:true}}))return null;
   let imageUrl=form.get("removeImage")==="1"?null:prev?.imageUrl??null;
   if(media){const created=await tx.questionMedia.create({data:media,select:{id:true}});imageUrl="/api/media/"+created.id;}
-  const values={code:data.code,content:data.content,educationLevelId:data.educationLevelId,classId:data.classId||null,subjectId:data.subjectId,topicId:data.topicId||null,difficulty:data.difficulty,semester:data.semester?Number(data.semester):null,curriculum:data.curriculum||null,correctAnswer:data.correctAnswer,explanation:data.explanation,status:data.status,imageUrl,reviewNote:data.status==="REVIEW"?null:prev?.reviewNote??null};
+  const values={code:data.code,content:data.content,educationLevelId:data.educationLevelId,classId:data.classId||null,subjectId:data.subjectId,topicId:data.topicId||null,difficulty:data.difficulty,semester:data.semester?Number(data.semester):null,curriculum:data.curriculum||null,questionType:data.questionType,correctAnswer:questionKey(data),explanation:data.explanation,status:data.status,imageUrl,reviewNote:data.status==="REVIEW"?null:prev?.reviewNote??null};
   const question=prev?await tx.question.update({where:{id:prev.id},data:values}):await tx.question.create({data:{...values,createdById:user.id}});
   if(prev)await tx.questionOption.deleteMany({where:{questionId:prev.id}});
-  await tx.questionOption.createMany({data:(["A","B","C","D"] as const).map((l,i)=>({questionId:question.id,label:l,content:data["option"+l as "optionA"|"optionB"|"optionC"|"optionD"],sortOrder:i+1,isCorrect:l===data.correctAnswer}))});
+  const options=questionOptions(data);if(options.length)await tx.questionOption.createMany({data:options.map(o=>({...o,questionId:question.id}))});
   if(data.status==="REVIEW")await notifyAdmins(tx,"Soal menunggu review",question.code+" · "+user.name,"/admin/review");
   await tx.auditLog.create({data:{actorId:user.id,action:prev?"QUESTION_UPDATE":"QUESTION_CREATE",resourceId:question.id}});
   return question.id;

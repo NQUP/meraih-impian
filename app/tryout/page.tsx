@@ -1,16 +1,24 @@
+import {tryoutStatus,wibMonth} from "@/lib/tryout";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 
-export default async function TryoutPage() {
-  const quizzes = await prisma.quiz.findMany({
+const wib=(d:Date)=>d.toLocaleString("id-ID",{timeZone:"Asia/Jakarta",dateStyle:"medium",timeStyle:"short"})+" WIB";
+const statusLabels={OPEN:"Dapat diikuti",UPCOMING:"Akan datang",ENDED:"Selesai"};
+export default async function TryoutPage({searchParams}:{searchParams:Promise<{month?:string;status?:string}>}) {
+  const params=await searchParams;const now=new Date();const calendar=wibMonth(params.month,now);
+  const status=["OPEN","UPCOMING","ENDED"].includes(params.status??"")?params.status:"ALL";
+  const allQuizzes = await prisma.quiz.findMany({
     where: { status: "PUBLISHED",type:"TRYOUT",quizQuestions:{some:{},none:{question:{status:{not:"PUBLISHED"}}}} },
     include: {
       subject: { include: { educationLevel: true, class: true } },
       _count: { select: { quizQuestions: true } },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ startsAt: "asc" },{createdAt:"desc"}],
   });
-  const totalQuestions = quizzes.reduce((total, quiz) => total + quiz._count.quizQuestions, 0);
+  const quizzes=allQuizzes.filter(q=>status==="ALL"||tryoutStatus(q,now)===status).sort((a,b)=>["OPEN","UPCOMING","ENDED"].indexOf(tryoutStatus(a,now))-["OPEN","UPCOMING","ENDED"].indexOf(tryoutStatus(b,now)));
+  const scheduled=allQuizzes.flatMap(q=>[{date:q.startsAt,label:"Mulai",q},{date:q.endsAt,label:"Berakhir",q}].filter((e):e is {date:Date;label:string;q:typeof q}=>!!e.date&&e.date>=calendar.start&&e.date<calendar.end)).sort((a,b)=>a.date.getTime()-b.date.getTime());
+  const monthHref=(m:string)=>`/tryout?month=${m}&status=${status}#jadwal-tryout`;
+  const totalQuestions = allQuizzes.reduce((total, quiz) => total + quiz._count.quizQuestions, 0);
 
   return (
     <div className="site-container py-7 lg:py-9">
@@ -34,7 +42,7 @@ export default async function TryoutPage() {
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-lg border border-white/15 bg-white/10 p-4">
               <i aria-hidden="true" className="fa-solid fa-clipboard-list text-teal-100" />
-              <p className="mt-4 text-2xl font-bold">{quizzes.length}</p>
+              <p className="mt-4 text-2xl font-bold">{allQuizzes.length}</p>
               <p className="mt-1 text-xs text-teal-100">Paket tersedia</p>
             </div>
             <div className="rounded-lg border border-white/15 bg-white/10 p-4">
@@ -46,6 +54,10 @@ export default async function TryoutPage() {
         </div>
       </section>
 
+      <section id="jadwal-tryout" className="mi-workspace-card mt-7 p-5 sm:p-6 scroll-mt-6">
+       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Jadwal tryout</h2><div className="flex items-center gap-2"><Link className="btn btn-outline-secondary btn-sm" href={monthHref(calendar.previous)} aria-label="Bulan sebelumnya">‹</Link><strong className="text-sm">{calendar.start.toLocaleDateString("id-ID",{month:"long",year:"numeric",timeZone:"Asia/Jakarta"})}</strong><Link className="btn btn-outline-secondary btn-sm" href={monthHref(calendar.next)} aria-label="Bulan berikutnya">›</Link></div></div>
+       {scheduled.length?<ul className="mt-4 divide-y divide-slate-200 pl-0">{scheduled.map(e=><li key={e.q.id+e.label} className="flex flex-wrap items-center justify-between gap-2 py-3"><div><p className="text-xs font-semibold text-teal-800">{e.label} · {wib(e.date)}</p><Link className="font-semibold text-slate-800" href={`/latihan/${e.q.slug}`}>{e.q.title}</Link></div><span className="text-xs text-slate-500">{e.q.subject.name}</span></li>)}</ul>:<p className="mt-4 text-sm text-slate-500">Tidak ada jadwal mulai atau berakhir pada bulan ini. Paket tanpa jadwal tetap tersedia di bawah.</p>}
+      </section>
       <section id="daftar-tryout" className="mt-9 scroll-mt-6">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -57,6 +69,7 @@ export default async function TryoutPage() {
           </span>
         </div>
 
+        <nav aria-label="Status tryout" className="mb-5 flex flex-wrap gap-2">{[["ALL","Semua"],["OPEN","Dapat diikuti"],["UPCOMING","Akan datang"],["ENDED","Selesai"]].map(([key,label])=><Link key={key} href={`/tryout?month=${calendar.month}&status=${key}#daftar-tryout`} className={`btn btn-sm ${status===key?"btn-primary":"btn-outline-secondary"}`} aria-current={status===key?"page":undefined}>{label}</Link>)}</nav>
         {quizzes.length ? (
           <div className={`grid gap-4 ${quizzes.length === 1 ? "grid-cols-1" : "sm:grid-cols-2 xl:grid-cols-3"}`}>
             {quizzes.map((quiz) => (
@@ -73,12 +86,13 @@ export default async function TryoutPage() {
                       {quiz.subject.name} · {quiz.subject.class?.name ?? quiz.subject.educationLevel.name}
                     </span>
                   </div>
-                  <h3 className="mt-4 break-words text-lg font-bold leading-snug text-slate-900 sm:text-xl">
+                  <span className="badge text-bg-light mt-3">{statusLabels[tryoutStatus(quiz,now)]}</span><h3 className="mt-4 break-words text-lg font-bold leading-snug text-slate-900 sm:text-xl">
                     {quiz.title}
                   </h3>
                   <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500">
                     {quiz.description ?? "Latihan terarah untuk menguatkan pemahamanmu."}
                   </p>
+                  {(quiz.startsAt||quiz.endsAt)&&<div className="mt-3 text-xs text-slate-600 space-y-1">{quiz.startsAt&&<p>Mulai: {wib(quiz.startsAt)}</p>}{quiz.endsAt&&<p>Berakhir: {wib(quiz.endsAt)}</p>}</div>}
                   <div className="mt-4 flex flex-wrap gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600">
                       <i aria-hidden="true" className="fa-solid fa-list-check text-teal-700" />
@@ -105,7 +119,7 @@ export default async function TryoutPage() {
             <span className="mx-auto grid size-12 place-items-center rounded-lg bg-teal-50 text-teal-700">
               <i aria-hidden="true" className="fa-solid fa-book-open" />
             </span>
-            <h3 className="mt-4 font-semibold text-slate-800">Belum ada paket tryout</h3>
+            <h3 className="mt-4 font-semibold text-slate-800">Tidak ada paket pada filter ini</h3>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
               Paket baru akan muncul di sini saat sudah tersedia. Sementara itu, kamu bisa mulai dari bank soal.
             </p>

@@ -1,5 +1,6 @@
 "use server";
 
+import { questionKey, questionOptions } from "@/lib/question-types";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -85,7 +86,7 @@ export async function startQuizAction(formData: FormData) {
     if (quiz.type==="TRYOUT" && tryoutWindowError(quiz, new Date())) return null;
     if (quiz.type==="TRYOUT" && quiz.maxAttempts && await tx.quizAttempt.count({where:{quizId,userId,ranked:true}}) >= quiz.maxAttempts) return null;
     if (!quiz.quizQuestions.length || quiz.quizQuestions.length > 500 || quiz.quizQuestions.some(r=>r.question.status!=="PUBLISHED")) return null;
-    const snapshot = { title:quiz.title,slug:quiz.slug,passingScore:quiz.passingScore,type:quiz.type,questions:quiz.quizQuestions.map(({question:q})=>({id:q.id,content:q.content,imageUrl:q.imageUrl,correctAnswer:q.correctAnswer,explanation:q.explanation,options:q.options.map(o=>({label:o.label,content:o.content}))})) };
+    const snapshot = { title:quiz.title,slug:quiz.slug,passingScore:quiz.passingScore,type:quiz.type,questions:quiz.quizQuestions.map(({question:q})=>({id:q.id,content:q.content,imageUrl:q.imageUrl,questionType:q.questionType,correctAnswer:q.correctAnswer,explanation:q.explanation,options:q.options.map(o=>({label:o.label,content:o.content}))})) };
     if(quiz.type==="TRYOUT"){snapshot.questions=shuffled(snapshot.questions).map(q=>({...q,options:shuffled(q.options)}));}
     const created = await tx.quizAttempt.create({data:{userId,quizId,snapshot,expiresAt:quiz.type==="TRYOUT"?tryoutDeadline(quiz,new Date()):null,ranked:quiz.type==="TRYOUT"&&student.role==="STUDENT",totalCount:snapshot.questions.length,answers:{create:snapshot.questions.map(q=>({questionId:q.id}))}}});
     return {id:created.id,slug:quiz.slug};
@@ -196,17 +197,12 @@ export async function createQuestionAction(formData: FormData) {
       topicId: input.topicId || null,
       educationLevelId: input.educationLevelId,
       classId: input.classId || null,
-      correctAnswer: input.correctAnswer,
+      questionType:input.questionType, correctAnswer: questionKey(input),
       explanation: input.explanation,
       difficulty: input.difficulty,
       status: admin.role==="TEACHER"?"REVIEW":input.status as QuestionStatus,
       options: {
-        create: ["A", "B", "C", "D"].map((label) => ({
-          label,
-          content: input[`option${label}` as "optionA" | "optionB" | "optionC" | "optionD"],
-          isCorrect: label === input.correctAnswer,
-          sortOrder: label.charCodeAt(0) - 64,
-        })),
+        create: questionOptions(input),
       },
     },
   });
@@ -320,9 +316,9 @@ export async function updateQuestionAction(formData: FormData) {
     await tx.$queryRaw`SELECT id FROM questions WHERE id=${questionId}::uuid FOR UPDATE`;
     const previous=await tx.question.findUnique({where:{id:questionId},select:{createdById:true,status:true,code:true}});
     if (!previous||(teacher&&(previous.createdById!==admin.id||previous.status==="PUBLISHED"))) fail("Soal tidak dapat diubah.");
-    await tx.question.update({ where: { id: questionId }, data: { imageUrl:input.imageUrl || null, curriculum:input.curriculum || null, semester:input.semester ? Number(input.semester):null, code: input.code, content: input.content, subjectId: input.subjectId, topicId: input.topicId || null, educationLevelId: input.educationLevelId, classId: input.classId || null, correctAnswer: input.correctAnswer, explanation: input.explanation, difficulty: input.difficulty, status: teacher ? "REVIEW" : input.status as QuestionStatus, reviewNote: teacher || input.status==="PUBLISHED" ? null : undefined } });
+    await tx.question.update({ where: { id: questionId }, data: { imageUrl:input.imageUrl || null, curriculum:input.curriculum || null, semester:input.semester ? Number(input.semester):null, code: input.code, content: input.content, subjectId: input.subjectId, topicId: input.topicId || null, educationLevelId: input.educationLevelId, classId: input.classId || null, questionType:input.questionType, correctAnswer: questionKey(input), explanation: input.explanation, difficulty: input.difficulty, status: teacher ? "REVIEW" : input.status as QuestionStatus, reviewNote: teacher || input.status==="PUBLISHED" ? null : undefined } });
     await tx.questionOption.deleteMany({ where: { questionId } });
-    await tx.questionOption.createMany({ data: ["A", "B", "C", "D"].map((label) => ({ questionId, label, content: input[`option${label}` as "optionA" | "optionB" | "optionC" | "optionD"], isCorrect: label === input.correctAnswer, sortOrder: label.charCodeAt(0) - 64 })) });
+    const options=questionOptions(input);if(options.length)await tx.questionOption.createMany({ data: options.map(o=>({...o,questionId})) });
     if(!teacher&&input.status==="PUBLISHED"&&previous?.status!=="PUBLISHED"&&previous?.createdById&&await tx.user.findFirst({where:{id:previous.createdById,role:"TEACHER",disabledAt:null},select:{id:true}})){
       await tx.notification.create({data:{userId:previous.createdById,title:"Soal diterbitkan",body:input.code+" telah disetujui admin.",href:"/guru/soal"}});
     }
@@ -342,7 +338,7 @@ export async function deleteResourceAction(formData: FormData) {
       case "subject": await prisma.subject.delete({ where: { id: parsed.data.id } }); break;
       case "topic": await prisma.topic.delete({ where: { id: parsed.data.id } }); break;
       case "question": await prisma.question.delete({ where: { id: parsed.data.id } }); break;
-      case "quiz": await prisma.quiz.delete({ where: { id: parsed.data.id } }); break;
+      case "quiz": await prisma.quiz.delete({ where: { id: parsed.data.id, generatedPractice:false } }); break;
     }
   } catch {
     adminRedirect("Data tidak dapat dihapus karena masih dipakai oleh data lain. Hapus atau pindahkan relasinya terlebih dahulu.");
@@ -380,6 +376,7 @@ export async function saveQuizAction(formData: FormData) {
   const parsed = quizSchema.safeParse({ ...raw, questionIds });
   if (!parsed.success) fail(parsed.error.issues[0]?.message ?? "Paket latihan tidak valid.");
   const input = parsed.data;
+  if(input.slug.startsWith("latihan-acak-system-"))fail("Slug ini dicadangkan untuk latihan acak.");
   const startsAt=input.type==="TRYOUT"?parseWibDate(input.startsAt):null;
   const endsAt=input.type==="TRYOUT"?parseWibDate(input.endsAt):null;
   const maxAttempts=input.type==="TRYOUT"&&input.maxAttempts?Number(input.maxAttempts):null;
@@ -399,7 +396,7 @@ export async function saveQuizAction(formData: FormData) {
     if(input.id) {
       await tx.$queryRaw`SELECT id FROM quizzes WHERE id=${input.id}::uuid FOR UPDATE`;
       const previous=await tx.quiz.findUnique({where:{id:input.id}});
-      if(!previous||(teacher&&(previous.createdById!==admin.id||previous.status!=="DRAFT")))fail("Paket tidak dapat diubah.");
+      if(!previous||previous.generatedPractice||(teacher&&(previous.createdById!==admin.id||previous.status!=="DRAFT")))fail("Paket tidak dapat diubah.");
       if(await tx.quizAttempt.count({where:{quizId:input.id}}))fail("Paket yang sudah dikerjakan tidak dapat diubah. Buat paket baru agar ranking dan jadwal tetap konsisten.");
       // preserve original author
       data.createdById=previous!.createdById??admin.id;
@@ -424,7 +421,7 @@ export async function updateQuizStatusAction(formData: FormData) {
     const quiz=await prisma.quiz.findUnique({where:{id},include:{quizQuestions:{include:{question:true}}}});
     if(!quiz||!quiz.quizQuestions.length||quiz.quizQuestions.some(r=>r.question.status!=="PUBLISHED"||r.question.subjectId!==quiz.subjectId||(quiz.topicId&&r.question.topicId!==quiz.topicId)))adminRedirect("Paket belum memiliki soal Published yang sesuai.");
   }
-  await prisma.quiz.update({ where: { id }, data: { status: status as "DRAFT" | "PUBLISHED" } });
+  await prisma.quiz.update({ where: { id, generatedPractice:false }, data: { status: status as "DRAFT" | "PUBLISHED" } });
   await audit(admin.id,"UPDATEQUIZSTATUS");
   revalidatePath("/admin"); revalidatePath("/admin/paket"); revalidatePath("/bank-soal");
   adminRedirect("Status paket berhasil diperbarui.");

@@ -26,3 +26,10 @@ test("Downloadable question templates round-trip in both formats",async()=>{
   assert.equal(rows[1][6],"C");
  }
 });
+
+test("template XLSX lama tetap dibaca tanpa kolom baru",async()=>{
+ const {legacyQuestionHeaders}=await import("../lib/csv");
+ const bytes=await writeExcelFile([[...legacyQuestionHeaders],["OLD-001","Pertanyaan lama","1","2","3","4","A","Pembahasan",1,"",""]]).toArrayBuffer();
+ const rows=await readRows(new File([bytes],"old.xlsx"));
+ assert.deepEqual(rows[0],[...legacyQuestionHeaders]);assert.equal(rows[1].length,legacyQuestionHeaders.length);
+});

@@ -22,7 +22,8 @@ export function parseCsv(text:string):string[][] {
   row.push(field);if(row.some(v=>v.trim()))rows.push(row);
   return rows;
 }
-export const questionHeaders=["code","content","optionA","optionB","optionC","optionD","correctAnswer","explanation","difficulty","semester","curriculum"] as const;
+export const legacyQuestionHeaders=["code","content","optionA","optionB","optionC","optionD","correctAnswer","explanation","difficulty","semester","curriculum"] as const;
+export const questionHeaders=[...legacyQuestionHeaders,"questionType","optionE"] as const;
 export function csvCell(value:unknown){
   let s=String(value??"");
   if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;

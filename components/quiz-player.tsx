@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MathText } from "@/components/math-text";
 import { BrandLogo } from "@/components/brand-logo";
+import {questionTypeLabels,type QuestionType} from "@/lib/question-types";
 import { useRouter } from "next/navigation";
-type Question={id:string;content:string;imageUrl:string|null;options:{label:string;content:string}[]};
+type Question={id:string;content:string;imageUrl:string|null;questionType:QuestionType;options:{label:string;content:string}[]};
 
-export function QuizPlayer({attemptId,title,expiresAt,serverNow,questions,initialAnswers}:{attemptId:string;title:string;expiresAt:string|null;serverNow:number;questions:Question[];initialAnswers:Record<string,string>}) {
+export function QuizPlayer({attemptId,title,expiresAt,serverNow,questions,initialAnswers}:{attemptId:string;title:string;expiresAt:string|null;serverNow:number;questions:Question[];initialAnswers:Record<string,string|null>}) {
   const router=useRouter();
   const [current,setCurrent]=useState(0);
   const [answers,setAnswers]=useState(initialAnswers);
@@ -17,6 +18,7 @@ export function QuizPlayer({attemptId,title,expiresAt,serverNow,questions,initia
   const [busy,setBusy]=useState(false);
   const submitting=useRef(false);
   const queue=useRef<Promise<unknown>>(Promise.resolve());
+  const pendingText=useRef(new Map<string,ReturnType<typeof setTimeout>>());
   const [notice,setNotice]=useState("Jawaban tersimpan di server.");
   const [confirm,setConfirm]=useState(false);
   const [failed,setFailed]=useState(false);
@@ -24,7 +26,7 @@ export function QuizPlayer({attemptId,title,expiresAt,serverNow,questions,initia
   const seconds=deadline===null?null:Math.max(0,Math.ceil((deadline-now)/1000));
   const expired=seconds===0;
   const question=questions[current];
-  const count=questions.filter(q=>!!answers[q.id]).length;
+  const count=questions.filter(q=>!!answers[q.id]?.trim()).length;
   const progress=questions.length?count/questions.length*100:0;
   const storageKey=`mi-attempt:${attemptId}`;
 
@@ -44,6 +46,8 @@ export function QuizPlayer({attemptId,title,expiresAt,serverNow,questions,initia
     if(submitting.current)return;
     submitting.current=true;setBusy(true);setFailed(false);
     try {
+      for(const timer of pendingText.current.values())clearTimeout(timer);
+      pendingText.current.clear();
       await queue.current;
       const response=await fetch(`/api/attempts/${attemptId}/submit`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers:Object.entries(latest.current).map(([questionId,selectedLabel])=>({questionId,selectedLabel}))})});
       if(!response.ok)throw new Error("Submit failed");
@@ -59,17 +63,19 @@ export function QuizPlayer({attemptId,title,expiresAt,serverNow,questions,initia
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[expired]);
 
-  function choose(questionId:string,selectedLabel:string) {
+  function choose(questionId:string,selectedLabel:string|null,debounce=false) {
     if(expired||submitting.current)return;
     latest.current={...latest.current,[questionId]:selectedLabel};
     setAnswers(latest.current);setNotice("Menyimpan jawaban…");
-    queue.current=queue.current.catch(()=>undefined).then(async()=>{
+    const previous=pendingText.current.get(questionId);if(previous)clearTimeout(previous);
+    const save=()=>{pendingText.current.delete(questionId);queue.current=queue.current.catch(()=>undefined).then(async()=>{
       try {
         const r=await fetch(`/api/attempts/${attemptId}/answer`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({questionId,selectedLabel})});
         if(!r.ok)throw new Error();
         setNotice("Jawaban tersimpan di server.");
       }catch{setNotice("Belum tersimpan di server. Akan dikirim saat selesai selama waktu masih tersedia.");}
-    });
+    });};
+    if(debounce)pendingText.current.set(questionId,setTimeout(save,300));else save();
   }
 
   function toggleMark(id:string){
@@ -87,7 +93,9 @@ export function QuizPlayer({attemptId,title,expiresAt,serverNow,questions,initia
         {question?<><div className="flex flex-wrap items-center justify-between gap-3"><span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800">Soal {current+1} / {questions.length}</span><button type="button" aria-pressed={marked.includes(question.id)} onClick={()=>toggleMark(question.id)} className={`btn btn-sm ${marked.includes(question.id)?"btn-warning":"btn-outline-secondary"}`}><i className="fa-solid fa-flag mr-2" aria-hidden="true"/>Ragu-ragu</button></div>
         <h1 className="my-6 whitespace-pre-wrap text-xl font-bold leading-relaxed text-slate-900 sm:text-2xl"><MathText text={question.content.replace("[DATA DEMONSTRASI] ","")}/></h1>
         {question.imageUrl&&<div className="mb-6 rounded-lg border border-slate-200 bg-slate-50 p-3"><a href={question.imageUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-teal-800">Buka ilustrasi soal</a><img src={question.imageUrl} alt="Ilustrasi pendukung soal" referrerPolicy="no-referrer" className="mt-2 max-h-72 max-w-full rounded-lg object-contain"/></div>}
-        <div className="space-y-3">{question.options.map(option=><button key={option.label} type="button" disabled={busy||expired} aria-pressed={answers[question.id]===option.label} onClick={()=>choose(question.id,option.label)} className={`btn flex w-full items-center gap-3 p-3 text-left ${answers[question.id]===option.label?"btn-outline-primary active":"btn-outline-secondary"}`}><span className={`grid size-8 shrink-0 place-items-center rounded border font-semibold`}>{option.label}</span><span className="whitespace-pre-wrap"><MathText text={option.content}/></span>{answers[question.id]===option.label&&<i className="fa-solid fa-check ml-auto" aria-hidden="true"/>}</button>)}</div>
+        <p className="mb-3 text-sm text-slate-600">{questionTypeLabels[question.questionType]} · {question.questionType==="SHORT_ANSWER"?"Ketik jawaban singkat.":question.questionType==="MULTIPLE_CHOICE"?"Pilih semua jawaban yang benar.":"Pilih satu jawaban."}</p>
+        {question.questionType==="SHORT_ANSWER"?<label className="block"><span className="form-label">Jawabanmu</span><input key={question.id} className="form-control" maxLength={200} autoComplete="off" disabled={busy||expired} value={answers[question.id]??""} onChange={e=>choose(question.id,e.target.value,true)} onBlur={()=>{if(pendingText.current.has(question.id))choose(question.id,latest.current[question.id]??null);}}/></label>:<div className="space-y-3">{question.options.map(option=>{const selected=answers[question.id]?.split(",").includes(option.label)??false;return <button key={option.label} type="button" disabled={busy||expired} aria-pressed={selected} onClick={()=>{const values=latest.current[question.id]?.split(",").filter(Boolean)??[];choose(question.id,question.questionType==="MULTIPLE_CHOICE"?(selected?values.filter(v=>v!==option.label):[...values,option.label]).sort().join(",")||null:option.label);}} className={`btn flex w-full items-center gap-3 p-3 text-left ${selected?"btn-outline-primary active":"btn-outline-secondary"}`}><span className="grid size-8 shrink-0 place-items-center rounded border font-semibold">{option.label}</span><span className="whitespace-pre-wrap"><MathText text={option.content}/></span>{selected&&<i className="fa-solid fa-check ml-auto" aria-hidden="true"/>}</button>;})}</div>}
+        <button type="button" className="btn btn-sm btn-outline-secondary mt-3" disabled={busy||expired||!answers[question.id]} onClick={()=>choose(question.id,null)}>Kosongkan jawaban</button>
         <div className="mt-8 flex justify-between gap-3"><button type="button" disabled={current===0} onClick={()=>setCurrent(c=>c-1)} className="btn btn-outline-secondary">Sebelumnya</button><button type="button" onClick={()=>current===questions.length-1?setConfirm(true):setCurrent(c=>c+1)} className="btn btn-primary">{current===questions.length-1?"Periksa jawaban":"Selanjutnya"}</button></div>
         </>:<p>Soal tidak tersedia. Hubungi pengelola atau akhiri sesi ini.</p>}
         <p aria-live="polite" className={`mt-5 text-sm ${failed?"text-rose-700":"text-slate-600"}`}>{notice}</p>

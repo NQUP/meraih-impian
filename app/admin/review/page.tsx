@@ -1,3 +1,4 @@
+import {answerDisplay,questionTypeLabels} from "@/lib/question-types";
 import Link from "next/link";
 import { z } from "zod";
 import { MathText } from "@/components/math-text";
@@ -28,10 +29,10 @@ export default async function ReviewQueue({searchParams}:{searchParams:Promise<{
     <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-600">{total} soal menunggu review</p>{questions.length>0&&<form id="review-publish" action={publishReviewedQuestions}><button className="btn btn-primary">Terbitkan soal terpilih</button></form>}</div>
     <div className="mt-4 space-y-4">{questions.map(q=><article key={q.id} className="mi-workspace-card p-5">
       <div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 font-semibold text-sm"><input className="form-check-input" type="checkbox" name="ids" value={q.id} form="review-publish"/> {q.code}</label><input type="hidden" name={"version-"+q.id} form="review-publish" value={q.updatedAt.toISOString()}/><span className="text-xs text-slate-500">{q.subject.educationLevel.name} · {q.subject.class?.name??"Umum"} · {q.subject.name} · {q.topic?.name??"Tanpa topik"}</span><Link href={"/admin/soal?edit="+q.id} className="ml-auto text-sm font-semibold text-teal-800">Edit soal</Link></div>
-      <p className="mt-4 whitespace-pre-wrap font-semibold"><MathText text={q.content}/></p>
+      <p className="mt-3 text-xs text-slate-600">{questionTypeLabels[q.questionType]}</p><p className="mt-4 whitespace-pre-wrap font-semibold"><MathText text={q.content}/></p>
       {q.imageUrl&&<p className="mt-2 text-sm text-slate-600">Soal bergambar — periksa gambar melalui halaman edit.</p>}
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">{q.options.map(o=><div key={o.id} className={"rounded-lg p-3 text-sm "+(o.label===q.correctAnswer?"bg-emerald-50 text-emerald-800":"bg-slate-50")}><strong>{o.label}.</strong> <MathText text={o.content}/></div>)}</div>
-      <p className="mt-3 whitespace-pre-wrap text-sm leading-6"><strong>Pembahasan: </strong><MathText text={q.explanation??"Belum tersedia"}/></p>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">{q.options.map(o=><div key={o.id} className={"rounded-lg p-3 text-sm "+(o.isCorrect?"bg-emerald-50 text-emerald-800":"bg-slate-50")}><strong>{o.label}.</strong> <MathText text={o.content}/></div>)}</div>
+      <p className="mt-3 text-sm text-emerald-800"><strong>Kunci: </strong><MathText text={answerDisplay(q,q.correctAnswer,true)}/></p><p className="mt-3 whitespace-pre-wrap text-sm leading-6"><strong>Pembahasan: </strong><MathText text={q.explanation??"Belum tersedia"}/></p>
       <details className="mt-4"><summary className="cursor-pointer text-sm font-semibold text-teal-800">Kembalikan untuk revisi</summary><form action={requestQuestionRevision} className="mt-3 space-y-2"><input type="hidden" name="id" value={q.id}/><input type="hidden" name="version" value={q.updatedAt.toISOString()}/><textarea className="form-control" aria-label="Catatan revisi" name="note" required minLength={5} maxLength={500} placeholder="Jelaskan apa yang perlu diperbaiki"/><button className="btn btn-outline-warning btn-sm">Kirim catatan</button></form></details>
     </article>)}</div>
     {!questions.length&&<p className="empty mt-4">Tidak ada soal yang menunggu review.</p>}

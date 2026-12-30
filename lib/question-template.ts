@@ -4,7 +4,10 @@ import { csvCell, questionHeaders } from "./csv";
 // The sample row is deliberately recognizable and should be replaced by the author.
 export const questionTemplateRows: (string|number)[][] = [
  [...questionHeaders],
- ["CONTOH-001","Berapa hasil 2 + 3?","3","4","5","6","C","2 + 3 = 5.",1,1,""]
+ ["CONTOH-001","Berapa hasil 2 + 3?","3","4","5","6","C","2 + 3 = 5.",1,1,"","SINGLE_CHOICE",""],
+ ["CONTOH-002","Pilih bilangan genap.","2","3","4","5","A,C","2 dan 4 habis dibagi 2.",1,1,"","MULTIPLE_CHOICE",""],
+ ["CONTOH-003","Bumi mengelilingi Matahari.","","","","","A","Bumi mengorbit Matahari.",1,"","","TRUE_FALSE",""],
+ ["CONTOH-004","Berapa jumlah sisi segitiga?","","","","","3 | tiga","Segitiga mempunyai tiga sisi.",1,1,"","SHORT_ANSWER",""]
 ];
 
 export async function questionTemplateResponse(format:string|null){

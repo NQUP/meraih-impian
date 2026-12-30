@@ -1,11 +1,12 @@
 "use client";
 
+import {questionTypeLabels,type QuestionType} from "@/lib/question-types";
 import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 type Subject = {id:string;name:string;levelId:string;levelName:string;classId:string|null;className:string|null};
 type Topic = {id:string;name:string;subjectId:string};
-type Row = {code:string;content:string;correctAnswer:string;difficulty:number;options:{label:string;content:string}[];explanation:string};
+type Row = {code:string;content:string;correctAnswer:string;questionType:QuestionType;difficulty:number;options:{label:string;content:string;isCorrect:boolean}[];explanation:string};
 const general="GENERAL";
 
 function ConfirmImport({ count }: {count:number}){
@@ -58,12 +59,12 @@ export function ImportQuestionForm({subjects,topics,action,previewUrl}:{
   <label className="field field-wide"><span>Topik (opsional)</span><select className="form-select" name="topicId" value={topic} onChange={e=>setTopic(e.target.value)} disabled={!subject}>
    <option value="">Tanpa topik</option>{topics.filter(t=>t.subjectId===subject).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
   </select></label>
-  <label className="field field-wide"><span>File soal</span><input className="form-control" name="file" type="file" accept=".csv,.xlsx" required/><small className="text-slate-500">Excel (.xlsx) atau CSV UTF-8 · Maksimal 200 soal / 500 KB. Hapus atau ganti baris contoh pada template.</small></label>
+  <label className="field field-wide"><span>File soal</span><input className="form-control" name="file" type="file" accept=".csv,.xlsx" required/><small className="text-slate-500">Excel (.xlsx) atau CSV UTF-8 · Maksimal 200 soal / 500 KB. Hapus atau ganti baris contoh. Template lama tetap didukung; gunakan template terbaru untuk tipe soal baru.</small></label>
   <button className="btn btn-outline-secondary w-fit" type="button" onClick={()=>void preview()} disabled={busy||!subject}>{busy?"Memeriksa…":"Validasi & preview"}</button>
   {error&&<p className="field-wide alert alert-danger" role="alert">{error}</p>}
   {rows.length>0&&<>
    <div className="field-wide min-w-0 rounded-lg border border-emerald-200 p-4" role="status"><strong>{rows.length} soal valid. Periksa sebelum mengimpor.</strong><div className="mt-3 max-h-96 overflow-auto">
-    {rows.map(row=><details key={row.code} className="border-b border-slate-200 py-3 text-sm"><summary className="cursor-pointer break-words"><b>{row.code} · Kunci {row.correctAnswer}</b><span className="mt-1 block whitespace-pre-wrap break-words">{row.content}</span></summary><div className="mt-3 space-y-1">{row.options.map(o=><p className={o.label===row.correctAnswer?"font-semibold text-emerald-800":""} key={o.label}>{o.label}. {o.content}</p>)}<p className="mt-2 whitespace-pre-wrap text-slate-600"><b>Pembahasan:</b> {row.explanation}</p></div></details>)}
+    {rows.map(row=><details key={row.code} className="border-b border-slate-200 py-3 text-sm"><summary className="cursor-pointer break-words"><b>{row.code} · {questionTypeLabels[row.questionType]} · Kunci {row.correctAnswer}</b><span className="mt-1 block whitespace-pre-wrap break-words">{row.content}</span></summary><div className="mt-3 space-y-1">{row.options.map(o=><p className={o.isCorrect?"font-semibold text-emerald-800":""} key={o.label}>{o.label}. {o.content}</p>)}<p className="mt-2 whitespace-pre-wrap text-slate-600"><b>Pembahasan:</b> {row.explanation}</p></div></details>)}
    </div></div>
    <ConfirmImport count={rows.length}/>
   </>}

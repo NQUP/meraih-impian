@@ -9,7 +9,7 @@ const wib="Asia/Jakarta";
 
 async function ContentList({params}:{params:Params}){
   const [packages,questions,users]=await Promise.all([
-    prisma.quiz.findMany({include:{subject:{include:{educationLevel:true}},_count:{select:{quizQuestions:true}}},orderBy:{updatedAt:"desc"},take:50}),
+    prisma.quiz.findMany({where:{generatedPractice:false},include:{subject:{include:{educationLevel:true}},_count:{select:{quizQuestions:true}}},orderBy:{updatedAt:"desc"},take:50}),
     prisma.question.findMany({include:{subject:true,educationLevel:true},orderBy:{updatedAt:"desc"},take:80}),
     prisma.user.findMany({include:{educationLevel:true},orderBy:{updatedAt:"desc"},take:80}),
   ]);
@@ -34,18 +34,18 @@ export default async function AdminPage({searchParams}:{searchParams:Promise<Par
   const [students,questions,packages,attempts,newStudents,newQuestions,newPackages,newAttempts,activity,levels,groups,reviewCount,reports,draftPackages,recent]=await Promise.all([
     prisma.user.count({where:{role:"STUDENT"}}),
     prisma.question.count(),
-    prisma.quiz.count(),
+    prisma.quiz.count({where:{generatedPractice:false}}),
     prisma.quizAttempt.count({where:{status:"COMPLETED"}}),
     prisma.user.count({where:{role:"STUDENT",createdAt:{gte:monthStart}}}),
     prisma.question.count({where:{createdAt:{gte:monthStart}}}),
-    prisma.quiz.count({where:{createdAt:{gte:monthStart}}}),
+    prisma.quiz.count({where:{generatedPractice:false,createdAt:{gte:monthStart}}}),
     prisma.quizAttempt.count({where:{status:"COMPLETED",completedAt:{gte:monthStart}}}),
     prisma.quizAttempt.findMany({where:{status:"COMPLETED",completedAt:{gte:new Date(dayKey(days[0])+"T00:00:00+07:00")}},select:{completedAt:true}}),
     prisma.educationLevel.findMany({orderBy:{sortOrder:"asc"},select:{id:true,name:true}}),
     prisma.user.groupBy({by:["educationLevelId"],where:{role:"STUDENT"},_count:{_all:true}}),
     prisma.question.count({where:{status:"REVIEW"}}),
     prisma.questionReport.count({where:{resolvedAt:null}}),
-    prisma.quiz.count({where:{status:"DRAFT"}}),
+    prisma.quiz.count({where:{generatedPractice:false,status:"DRAFT"}}),
     prisma.question.findMany({orderBy:{updatedAt:"desc"},take:5,select:{id:true,code:true,content:true,status:true,subject:{select:{name:true}},educationLevel:{select:{name:true}}}}),
   ]);
   const chart=days.map(day=>({label:day.toLocaleDateString("id-ID",{weekday:"short",timeZone:wib}),count:activity.filter(a=>a.completedAt&&dayKey(a.completedAt)===dayKey(day)).length}));

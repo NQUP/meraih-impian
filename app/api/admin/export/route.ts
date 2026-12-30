@@ -12,7 +12,7 @@ export async function GET(request:Request){
  if(kind==="template")return questionTemplateResponse(params.get("format"));
  if(kind==="questions"){
   const questions=await prisma.question.findMany({orderBy:{code:"asc"},include:{options:true,subject:true,educationLevel:true,class:true,topic:true}});
-  rows=[[...questionHeaders,"subject","level","class","topic","status"],...questions.map(q=>[q.code,q.content,...["A","B","C","D"].map(l=>q.options.find(o=>o.label===l)?.content),q.correctAnswer,q.explanation,q.difficulty,q.semester,q.curriculum,q.subject.name,q.educationLevel.name,q.class?.name,q.topic?.name,q.status])];
+  rows=[[...questionHeaders,"subject","level","class","topic","status"],...questions.map(q=>[q.code,q.content,...["A","B","C","D"].map(l=>q.options.find(o=>o.label===l)?.content),q.correctAnswer,q.explanation,q.difficulty,q.semester,q.curriculum,q.questionType,q.options.find(o=>o.label==="E")?.content,q.subject.name,q.educationLevel.name,q.class?.name,q.topic?.name,q.status])];
  }else if(kind==="results"){
   const attempts=await prisma.quizAttempt.findMany({where:reportFilters(Object.fromEntries(params)).where,include:{quiz:true,task:{select:{title:true}},user:{select:{name:true}}},orderBy:{completedAt:"desc"}});
   rows=[["Nama","Paket","Nilai","Benar","Total","Tanggal"],...attempts.map(a=>[a.user.name,a.task?.title??a.quiz.title,a.score,a.correctCount,a.totalCount,a.completedAt?.toISOString()])];

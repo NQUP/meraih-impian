@@ -16,3 +16,13 @@ test("schedule and deadline enforce start and end inclusively",()=>{
  assert.ok(tryoutWindowError(quiz,end));
  assert.equal(tryoutDeadline(quiz,new Date("2026-12-29T02:55:00Z")).getTime(),end.getTime());
 });
+
+test("agenda bulanan memakai batas bulan WIB",async()=>{
+ const {wibMonth,tryoutStatus}=await import("../lib/tryout");
+ const now=new Date("2026-12-31T17:00:00Z");
+ const month=wibMonth(undefined,now);
+ assert.equal(month.month,"2027-01");assert.equal(month.start.toISOString(),"2026-12-31T17:00:00.000Z");assert.equal(month.previous,"2026-12");
+ assert.equal(wibMonth("2026-99",now).month,"2027-01");
+ assert.equal(tryoutStatus({startsAt:null,endsAt:now},now),"ENDED");
+ assert.equal(tryoutStatus({startsAt:new Date(now.getTime()+1),endsAt:null},now),"UPCOMING");
+});

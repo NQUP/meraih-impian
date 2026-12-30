@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
+import { normalizeAnswer } from "@/lib/question-types";
 import { snapshotSchema, scoreAnswers, isExpired } from "@/lib/quiz";
 
 export async function saveAttemptAnswer(userId: string, attemptId: string, questionId: string, selectedLabel: string | null) {
@@ -11,13 +12,15 @@ export async function saveAttemptAnswer(userId: string, attemptId: string, quest
     if (attempt.status !== "IN_PROGRESS" || isExpired(attempt.expiresAt)) return 410;
     const snapshot = snapshotSchema.parse(attempt.snapshot);
     const question = snapshot.questions.find(q=>q.id===questionId);
-    if (!question || (selectedLabel !== null && !question.options.some(o=>o.label===selectedLabel))) return 400;
-    await tx.quizAnswer.upsert({ where:{attemptId_questionId:{attemptId,questionId}}, create:{attemptId,questionId,selectedLabel}, update:{selectedLabel} });
+    if (!question) return 400;
+    const normalized=normalizeAnswer(question,selectedLabel);
+    if(normalized===undefined)return 400;
+    await tx.quizAnswer.upsert({ where:{attemptId_questionId:{attemptId,questionId}}, create:{attemptId,questionId,selectedLabel:normalized}, update:{selectedLabel:normalized} });
     return 200;
   });
 }
 
-export async function finishAttempt(userId: string, attemptId: string, incoming: {questionId:string; selectedLabel:string}[]) {
+export async function finishAttempt(userId: string, attemptId: string, incoming: {questionId:string; selectedLabel:string|null}[]) {
   return prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM quiz_attempts WHERE id = ${attemptId}::uuid AND user_id = ${userId}::uuid FOR UPDATE`;
     const attempt = await tx.quizAttempt.findFirst({where:{id:attemptId,userId},include:{answers:true}});
@@ -29,7 +32,10 @@ export async function finishAttempt(userId: string, attemptId: string, incoming:
     if (!isExpired(attempt.expiresAt)) {
       for (const a of incoming) {
         const question = snapshot.questions.find(q=>q.id===a.questionId);
-        if (question?.options.some(o=>o.label===a.selectedLabel)) selected.set(a.questionId,a.selectedLabel);
+        if (!question) return 400;
+        const value=normalizeAnswer(question,a.selectedLabel);
+        if(value===undefined)return 400;
+        if(value===null)selected.delete(a.questionId);else selected.set(a.questionId,value);
       }
     }
     const result = scoreAnswers(snapshot,selected);
