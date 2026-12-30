@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser,tokenHash,createSession } from "@/lib/auth";
 import { emailConfigured,issueAccountEmail } from "@/lib/account-email";
 import { allowRequest } from "@/lib/rate-limit";
+import {modalFailure,modalSuccess,type ModalResult} from "@/lib/modal-result";
 const passwordSchema=z.string().min(8).max(72).refine(p=>Buffer.byteLength(p,"utf8")<=72);
 const tokenSchema=z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export async function requestReset(form:FormData){
@@ -76,15 +77,15 @@ export async function updateProfile(form:FormData){
   revalidatePath("/","layout");
   redirect("/profil?message=Profil+tersimpan");
 }
-export async function changePassword(form:FormData){
+export async function changePassword(form:FormData):Promise<ModalResult>{
   const user=await requireUser();
   const parsed=z.object({current:z.string().min(1).max(200),password:passwordSchema}).safeParse(Object.fromEntries(form));
-  if(!parsed.success||!await allowRequest("change-password",user.id,5,900000))redirect("/profil?error=Permintaan+tidak+valid");
+  if(!parsed.success||!await allowRequest("change-password",user.id,5,900000))return modalFailure("Permintaan tidak valid atau terlalu banyak percobaan. Periksa kata sandi dan coba lagi.");
   const current=await prisma.user.findUniqueOrThrow({where:{id:user.id},select:{passwordHash:true}});
-  if(!await bcrypt.compare(parsed.data.current,current.passwordHash))redirect("/profil?error=Kata+sandi+lama+tidak+sesuai");
+  if(!await bcrypt.compare(parsed.data.current,current.passwordHash))return modalFailure("Kata sandi lama tidak sesuai.");
   await prisma.$transaction([prisma.user.update({where:{id:user.id},data:{passwordHash:await bcrypt.hash(parsed.data.password,12)}}),prisma.authSession.deleteMany({where:{userId:user.id}}),prisma.accountToken.deleteMany({where:{userId:user.id,purpose:"RESET"}})]);
   await createSession(user);
-  redirect("/profil?message=Kata+sandi+berhasil+diubah");
+  revalidatePath("/profil");return modalSuccess("Kata sandi berhasil diubah.");
 }
 
 export async function updateAvatar(form:FormData){

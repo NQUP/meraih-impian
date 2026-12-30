@@ -16,6 +16,7 @@ import { snapshotSchema } from "@/lib/quiz";
 import { tryoutWindowError, tryoutDeadline, parseWibDate } from "@/lib/tryout";
 import { randomInt } from "node:crypto";
 import { issueAccountEmail, emailConfigured } from "@/lib/account-email";
+import {cleanQuery,pageNumber} from "@/lib/guided-learning";
 import { loginSchema, questionSchema, registerSchema } from "@/lib/validations";
 
 function messagePath(path: string, message: string) {
@@ -97,78 +98,6 @@ export async function startQuizAction(formData: FormData) {
   redirect(`/latihan/${attempt.slug}/kerjakan?attempt=${attempt.id}`);
 }
 
-export async function createLevelAction(formData: FormData) {
-  const admin=await requireAdmin();
-  const name = String(formData.get("name") ?? "").trim();
-  if (!name || name.length > 50) masterRedirect("level", "Nama jenjang tidak valid.", "error");
-  if (await prisma.educationLevel.findUnique({ where: { name }, select: { id: true } })) {
-    masterRedirect("level", "Nama jenjang sudah digunakan.", "error");
-  }
-  await prisma.educationLevel.upsert({
-    where: { name },
-    update: {},
-    create: { name, description: String(formData.get("description") ?? "").trim() || null, sortOrder: Number(formData.get("sortOrder") ?? 0) },
-  });
-  await audit(admin.id,"CREATELEVEL");
-  revalidatePath("/admin");
-  masterRedirect("level", "Jenjang berhasil ditambahkan.");
-}
-
-export async function createClassAction(formData: FormData) {
-  const admin=await requireAdmin();
-  const educationLevelId = String(formData.get("educationLevelId") ?? "");
-  const name = String(formData.get("name") ?? "").trim();
-  if (!educationLevelId || !name) masterRedirect("class", "Data kelas belum lengkap.", "error");
-  if (await prisma.class.findUnique({ where: { educationLevelId_name: { educationLevelId, name } }, select: { id: true } })) {
-    masterRedirect("class", "Nama kelas sudah ada pada jenjang tersebut.", "error");
-  }
-  await prisma.class.upsert({
-    where: { educationLevelId_name: { educationLevelId, name } },
-    update: {},
-    create: { educationLevelId, name, sortOrder: Number(formData.get("sortOrder") ?? 0) },
-  });
-  await audit(admin.id,"CREATECLASS");
-  revalidatePath("/admin");
-  masterRedirect("class", "Kelas berhasil ditambahkan.");
-}
-
-export async function createSubjectAction(formData: FormData) {
-  const admin=await requireAdmin();
-  const educationLevelId = String(formData.get("educationLevelId") ?? "");
-  const classId = String(formData.get("classId") ?? "") || null;
-  const name = String(formData.get("name") ?? "").trim();
-  if (!educationLevelId || !name) masterRedirect("subject", "Data mata pelajaran belum lengkap.", "error");
-  if (classId) {
-    const selectedClass = await prisma.class.findUnique({ where: { id: classId }, select: { educationLevelId: true } });
-    if (!selectedClass || selectedClass.educationLevelId !== educationLevelId) masterRedirect("subject", "Kelas tidak sesuai dengan jenjang.", "error");
-  }
-  const existingSubject = await prisma.subject.findFirst({ where: { educationLevelId, classId, name } });
-  if (!existingSubject) {
-    await prisma.subject.create({ data: { educationLevelId, classId, name, description: String(formData.get("description") ?? "").trim() || null } });
-  }
-  await audit(admin.id,"CREATESUBJECT");
-  revalidatePath("/admin");
-  masterRedirect("subject", "Mata pelajaran berhasil ditambahkan.");
-}
-
-export async function createTopicAction(formData: FormData) {
-  const admin=await requireAdmin();
-  const subjectId = String(formData.get("subjectId") ?? "");
-  const name = String(formData.get("name") ?? "").trim();
-  if (!subjectId || !name) masterRedirect("topic", "Data topik belum lengkap.", "error");
-  if (await prisma.topic.findUnique({ where: { subjectId_name: { subjectId, name } }, select: { id: true } })) {
-    masterRedirect("topic", "Nama topik sudah ada pada mata pelajaran tersebut.", "error");
-  }
-  await prisma.topic.upsert({
-    where: { subjectId_name: { subjectId, name } },
-    update: {},
-    create: { subjectId, name, description: String(formData.get("description") ?? "").trim() || null },
-  });
-  await audit(admin.id,"CREATETOPIC");
-  revalidatePath("/admin");
-  masterRedirect("topic", "Topik berhasil ditambahkan.");
-}
-
 export async function createQuestionAction(formData: FormData) {
   const admin = await requireUser();
   if(admin.role!=="ADMIN") redirect("/dashboard");
@@ -220,70 +149,8 @@ const resourceSchema = z.object({
   id: z.string().uuid(),
 });
 
-function masterRedirect(tab:string,message:string,type:"error"|"message"="message"):never {
-  redirect("/admin/master?"+new URLSearchParams({tab,[type]:message}));
-}
 function adminUsersRedirect(message: string, type: "error" | "message" = "message"): never {
   redirect("/admin/pengguna?"+new URLSearchParams({[type]:message}));
-}
-
-export async function updateLevelAction(formData: FormData) {
-  const admin=await requireAdmin();
-  const id = String(formData.get("id") ?? "");
-  const name = String(formData.get("name") ?? "").trim();
-  if (!z.string().uuid().safeParse(id).success || !name) masterRedirect("level", "Data jenjang tidak valid.", "error");
-  const duplicate = await prisma.educationLevel.findFirst({ where: { name, id: { not: id } }, select: { id: true } });
-  if (duplicate) masterRedirect("level", "Nama jenjang sudah digunakan.", "error");
-  await prisma.educationLevel.update({ where: { id }, data: { name, description: String(formData.get("description") ?? "").trim() || null, sortOrder: Number(formData.get("sortOrder") ?? 0) } });
-  await audit(admin.id,"UPDATELEVEL");
-  revalidatePath("/"); revalidatePath("/admin"); masterRedirect("level", "Jenjang berhasil diperbarui.");
-}
-
-export async function updateClassAction(formData: FormData) {
-  const admin=await requireAdmin();
-  const id = String(formData.get("id") ?? "");
-  const educationLevelId = String(formData.get("educationLevelId") ?? "");
-  const name = String(formData.get("name") ?? "").trim();
-  if (!z.string().uuid().safeParse(id).success || !z.string().uuid().safeParse(educationLevelId).success || !name) masterRedirect("class", "Data kelas tidak valid.", "error");
-  const duplicate = await prisma.class.findFirst({ where: { educationLevelId, name, id: { not: id } }, select: { id: true } });
-  if (duplicate) masterRedirect("class", "Nama kelas sudah ada pada jenjang tersebut.", "error");
-  if (await prisma.subject.findFirst({ where: { classId: id, educationLevelId: { not: educationLevelId } }, select: { id: true } })) {
-    masterRedirect("class", "Kelas tidak dapat dipindahkan karena masih digunakan oleh mata pelajaran.", "error");
-  }
-  await prisma.class.update({ where: { id }, data: { educationLevelId, name, sortOrder: Number(formData.get("sortOrder") ?? 0) } });
-  await audit(admin.id,"UPDATECLASS");
-  revalidatePath("/kelas"); revalidatePath("/admin"); masterRedirect("class", "Kelas berhasil diperbarui.");
-}
-
-export async function updateSubjectAction(formData: FormData) {
-  const admin=await requireAdmin();
-  const id = String(formData.get("id") ?? "");
-  const educationLevelId = String(formData.get("educationLevelId") ?? "");
-  const classId = String(formData.get("classId") ?? "") || null;
-  const name = String(formData.get("name") ?? "").trim();
-  if (!z.string().uuid().safeParse(id).success || !z.string().uuid().safeParse(educationLevelId).success || !name) masterRedirect("subject", "Data mata pelajaran tidak valid.", "error");
-  if (classId) {
-    const selectedClass = await prisma.class.findUnique({ where: { id: classId }, select: { educationLevelId: true } });
-    if (!selectedClass || selectedClass.educationLevelId !== educationLevelId) masterRedirect("subject", "Kelas tidak sesuai dengan jenjang.", "error");
-  }
-  const duplicate = await prisma.subject.findFirst({ where: { educationLevelId, classId, name, id: { not: id } }, select: { id: true } });
-  if (duplicate) masterRedirect("subject", "Nama mata pelajaran sudah ada pada jenjang dan kelas tersebut.", "error");
-  await prisma.subject.update({ where: { id }, data: { educationLevelId, classId, name, description: String(formData.get("description") ?? "").trim() || null } });
-  await audit(admin.id,"UPDATESUBJECT");
-  revalidatePath("/mata-pelajaran"); revalidatePath("/admin"); masterRedirect("subject", "Mata pelajaran berhasil diperbarui.");
-}
-
-export async function updateTopicAction(formData: FormData) {
-  const admin=await requireAdmin();
-  const id = String(formData.get("id") ?? "");
-  const subjectId = String(formData.get("subjectId") ?? "");
-  const name = String(formData.get("name") ?? "").trim();
-  if (!z.string().uuid().safeParse(id).success || !z.string().uuid().safeParse(subjectId).success || !name) masterRedirect("topic", "Data topik tidak valid.", "error");
-  const duplicate = await prisma.topic.findFirst({ where: { subjectId, name, id: { not: id } }, select: { id: true } });
-  if (duplicate) masterRedirect("topic", "Nama topik sudah ada pada mata pelajaran tersebut.", "error");
-  await prisma.topic.update({ where: { id }, data: { subjectId, name, description: String(formData.get("description") ?? "").trim() || null } });
-  await audit(admin.id,"UPDATETOPIC");
-  revalidatePath("/topik"); revalidatePath("/admin"); masterRedirect("topic", "Topik berhasil diperbarui.");
 }
 
 export async function updateQuestionAction(formData: FormData) {
@@ -327,7 +194,7 @@ export async function deleteResourceAction(formData: FormData) {
   const admin = await requireAdmin();
   const parsed = resourceSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) redirect(messagePath("/admin","Data hapus tidak valid."));
-  const path=parsed.data.resource==="question"?"/admin/soal":parsed.data.resource==="quiz"?"/admin/paket":"/admin/master?tab="+parsed.data.resource;
+  const path=parsed.data.resource==="question"?"/admin/soal":parsed.data.resource==="quiz"?"/admin/paket":"/admin/master?"+new URLSearchParams({tab:parsed.data.resource,q:cleanQuery(formData.get("q")),page:String(pageNumber(formData.get("page")))});
   const back=(message:string,error=false):never=>redirect(path+(path.includes("?")?"&":"?")+(error?"error":"message")+"="+encodeURIComponent(message));
   try {
     switch (parsed.data.resource) {

@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import {modalFailure,modalSuccess,type ModalResult} from "@/lib/modal-result";
 const uuid=z.string().uuid();
 export async function setUserDisabled(form:FormData){
  const admin=await requireAdmin();
@@ -19,10 +20,10 @@ export async function setUserDisabled(form:FormData){
  revalidatePath("/admin/pengguna/"+id);
  redirect("/admin/pengguna/"+id+"?message="+encodeURIComponent(disabled==="true"?"Akun dinonaktifkan.":"Akun diaktifkan."));
 }
-export async function manageAssignment(form:FormData){
+async function mutateAssignment(form:FormData):Promise<ModalResult>{
  const admin=await requireAdmin();
  const parsed=z.object({teacherId:uuid,studentId:uuid,remove:z.literal("1").optional()}).safeParse(Object.fromEntries(form));
- if(!parsed.success)redirect("/admin/pengguna?error=Penugasan+tidak+valid");
+ if(!parsed.success)return modalFailure("Penugasan tidak valid.");
  const {teacherId,studentId,remove}=parsed.data;
  const changed=await prisma.$transaction(async tx=>{
   if(remove)await tx.teacherAssignment.deleteMany({where:{teacherId,studentId}});
@@ -35,5 +36,18 @@ export async function manageAssignment(form:FormData){
   return true;
  });
  revalidatePath("/admin/pengguna/"+teacherId);
- redirect("/admin/pengguna/"+teacherId+"?"+new URLSearchParams(changed?{message:remove?"Penugasan siswa dihapus.":"Siswa berhasil ditambahkan."}:{error:"Penugasan tidak valid."}));
+ return changed?modalSuccess(remove?"Penugasan siswa dihapus.":"Siswa berhasil ditambahkan."):modalFailure("Penugasan tidak valid. Periksa kembali status guru dan siswa.");
+}
+
+
+// Modal add uses a returned result; the existing SweetAlert delete form keeps its redirect contract.
+export async function addAssignment(form:FormData):Promise<ModalResult>{
+ form.delete("remove");
+ return mutateAssignment(form);
+}
+export async function manageAssignment(form:FormData){
+ const result=await mutateAssignment(form);
+ const teacherId=uuid.safeParse(form.get("teacherId"));
+ const path=teacherId.success?"/admin/pengguna/"+teacherId.data:"/admin/pengguna";
+ redirect(path+"?"+new URLSearchParams(result.ok?{message:result.message}:{error:result.error}));
 }

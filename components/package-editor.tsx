@@ -66,7 +66,7 @@ export function PackageEditor({teacher,subjects,topics,initial,initialRows,initi
   </section>
   <section className="border-t pt-4">{<label className="field max-w-sm"><span>Status publikasi</span><select className="form-select" name="status" value={d.status} onChange={e=>set("status",e.target.value as PackageDraft["status"])}><option value="DRAFT">Draf</option><option value="PUBLISHED">Terbit</option></select></label>}
    {state.error&&<p role="alert" className="alert alert-danger mt-3">{state.error}</p>}
-   <div className="mt-4 flex flex-wrap gap-2"><SubmitButton disabled={!selected.length||invalid||loading}>{d.status==="PUBLISHED"?"Simpan & terbitkan":"Simpan draf"}</SubmitButton><Link className="btn btn-outline-secondary" href={teacher?"/guru/paket":"/admin/paket"}>Batal</Link></div>
+   <div className="mi-form-actions"><SubmitButton disabled={!selected.length||invalid||loading}>{d.status==="PUBLISHED"?"Simpan & terbitkan":"Simpan draf"}</SubmitButton><Link className="btn btn-outline-secondary" href={teacher?"/guru/paket":"/admin/paket"}>Batal</Link></div>
   </section>
  </MutationForm>;
 }

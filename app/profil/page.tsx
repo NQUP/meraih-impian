@@ -1,3 +1,5 @@
+import {FormModal} from "@/components/form-modal";
+import {ConfirmSubmit} from "@/components/confirm-submit";
 import {MutationForm} from "@/components/mutation-form";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -25,7 +27,7 @@ export default async function Profile({searchParams}:{searchParams:Promise<{mess
           {session.avatar?<Image unoptimized src={"/api/profile/avatar?v="+session.avatar.updatedAt.getTime()} alt="Foto profil" width={64} height={64} className="size-16 rounded-full object-cover"/>:<div className="grid size-16 place-items-center rounded-full bg-teal-50 font-semibold text-teal-800 text-xl" aria-label="Inisial profil">{session.name.trim().slice(0,1).toUpperCase()}</div>}
           <div className="min-w-0 flex-1">
             <MutationForm action={updateAvatar} className="flex flex-wrap items-end gap-2"><label className="min-w-0 flex-1"><span className="form-label">Foto profil</span><input className="form-control" type="file" name="avatar" accept="image/png,image/jpeg,image/webp" required/><small className="text-xs text-slate-500">Opsional, hanya terlihat oleh akunmu. Maks. 500 KB.</small></label><SubmitButton className="btn btn-outline-primary btn-sm">Unggah</SubmitButton></MutationForm>
-            {session.avatar&&<MutationForm className="mt-2" action={removeAvatar}><SubmitButton className="btn btn-outline-danger btn-sm">Hapus foto</SubmitButton></MutationForm>}
+            {session.avatar&&<div className="mt-2"><ConfirmSubmit action={removeAvatar} fields={{}} title="Hapus foto profil?" label="Hapus foto" description="Foto akan dihapus dan diganti dengan inisial nama."/></div>}
           </div>
         </div>
         <MutationForm action={updateProfile} className="form-grid">
@@ -39,11 +41,10 @@ export default async function Profile({searchParams}:{searchParams:Promise<{mess
         {!user.emailVerifiedAt&&emailConfigured()&&<MutationForm action={sendVerification}><SubmitButton className="btn btn-outline-primary btn-sm mt-4" pendingText="Mengirim…">Kirim tautan verifikasi</SubmitButton></MutationForm>}
       </DashboardPanel>
       <DashboardPanel title="Keamanan akun">
-        <MutationForm action={changePassword} className="form-grid">
+        <FormModal title="Ubah kata sandi" trigger="Ubah kata sandi" action={changePassword} submitLabel="Ubah kata sandi" pendingLabel="Memperbarui…"><div className="space-y-3">
           <div className="field field-wide"><label htmlFor="current">Kata sandi lama</label><input className="form-control" id="current" name="current" type="password" autoComplete="current-password" required/></div>
           <div className="field field-wide"><label htmlFor="password">Kata sandi baru</label><input className="form-control" id="password" name="password" type="password" minLength={8} maxLength={72} autoComplete="new-password" required/></div>
-          <SubmitButton className="btn btn-primary w-fit" pendingText="Memperbarui…">Ubah kata sandi</SubmitButton>
-        </MutationForm><p className="mt-4 text-xs text-slate-500">Perubahan kata sandi mengeluarkan semua sesi lama.</p>
+          </div></FormModal><p className="mt-4 text-xs text-slate-500">Perubahan kata sandi mengeluarkan semua sesi lama.</p>
       </DashboardPanel>
     </div>
   </div>;

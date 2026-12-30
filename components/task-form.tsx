@@ -22,5 +22,5 @@ export function TaskForm({groups,initialPackages,initialQuery,groupId}:{groups:{
  <label className="block"><span className="form-label">Tenggat pengumpulan (WIB)</span><input className="form-control" name="dueAt" type="datetime-local" value={due} onChange={e=>setDue(e.target.value)} required/></label>
  <p className="text-sm text-slate-600">Satu percobaan per siswa. Jawaban tersimpan otomatis dan dinilai saat siswa selesai atau tenggat berakhir.</p>
  {state.error&&<p role="alert" className="alert alert-danger">{state.error}</p>}
- <div className="flex flex-wrap gap-2"><SubmitButton disabled={!groups.length||!quizzes.length} pendingText="Mengirim tugas…">Kirim tugas</SubmitButton><Link href="/guru/tugas" className="btn btn-outline-secondary">Batal</Link></div></MutationForm>;
+ <div className="mi-form-actions"><SubmitButton disabled={!groups.length||!quizzes.length} pendingText="Mengirim tugas…">Kirim tugas</SubmitButton><Link href="/guru/tugas" className="btn btn-outline-secondary">Batal</Link></div></MutationForm>;
 }

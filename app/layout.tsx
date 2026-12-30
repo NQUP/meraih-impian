@@ -8,6 +8,7 @@ import {FlashAlerts} from "@/components/action-feedback";
 import "./workspace-theme.css";
 import "./motion.css";
 import "./math-editor.css";
+import "./form-modal.css";
 import {cookies} from "next/headers";
 import {parseWorkspaceTheme,WORKSPACE_THEME_COOKIE} from "@/lib/workspace-theme";
 import { SiteFooter, SiteHeader } from "@/components/site-header";

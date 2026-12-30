@@ -3,14 +3,14 @@ import {Prisma} from "@prisma/client";
 import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {z} from "zod";
+import {modalFailure,modalSuccess,type ModalResult} from "@/lib/modal-result";
 import {requireUser} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
 const uuid=z.string().uuid();
-export async function saveGroup(form:FormData){
+export async function saveGroup(form:FormData):Promise<ModalResult>{
  const user=await requireUser();if(user.role!=="TEACHER")redirect("/dashboard");
  const input=z.object({id:uuid.or(z.literal("")).optional(),name:z.string().trim().min(3).max(80),students:z.array(uuid).max(100)}).safeParse({id:form.get("id")||"",name:form.get("name"),students:[...new Set(form.getAll("students"))]});
- const path=input.success&&input.data.id?"/guru/kelas/"+input.data.id+"?edit=1":"/guru/kelas?baru=1";
- const fail=(msg:string):never=>redirect(path+(path.includes("?")?"&":"?")+"error="+encodeURIComponent(msg));
+ const fail=modalFailure;
  if(!input.success)return fail("Nama kelas 3–80 karakter; pilih maksimal 100 siswa.");
  const {id,name,students}=input.data;
  let result:string|null;
@@ -30,5 +30,5 @@ export async function saveGroup(form:FormData){
  });
  }catch(e){if(e instanceof Prisma.PrismaClientKnownRequestError&&["P2002","P2003"].includes(e.code))return fail("Nama kelas sudah digunakan atau daftar siswa berubah. Periksa kembali.");throw e;}
  if(!result)return fail("Kelas tidak ditemukan atau siswa bukan bimbinganmu.");
- revalidatePath("/guru/kelas");redirect("/guru/kelas/"+result+"?message="+encodeURIComponent("Kelas berhasil disimpan."));
+ revalidatePath("/guru/kelas");revalidatePath("/guru/kelas/"+result);return modalSuccess("Kelas berhasil disimpan.");
 }

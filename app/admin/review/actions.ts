@@ -6,14 +6,15 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/audit";
+import { modalFailure,modalSuccess,type ModalResult } from "@/lib/modal-result";
 
 const root = "/admin/review";
 const back = (message:string) => redirect(root+"?message="+encodeURIComponent(message));
 
-export async function requestQuestionRevision(form:FormData){
+export async function requestQuestionRevision(form:FormData):Promise<ModalResult>{
   const admin=await requireAdmin();
   const parsed=z.object({id:z.string().uuid(),note:z.string().trim().min(5).max(500),version:z.string().datetime()}).safeParse(Object.fromEntries(form));
-  if(!parsed.success)redirect(root+"?error=Catatan+revisi+wajib+diisi");
+  if(!parsed.success)return modalFailure("Catatan revisi wajib diisi (5–500 karakter).");
   const {id,note,version}=parsed.data;
   const count=await prisma.$transaction(async tx=>{
     const updated=await tx.question.updateMany({where:{id,status:{in:["REVIEW","PUBLISHED"]},updatedAt:new Date(version)},data:{status:"DRAFT",reviewNote:note}});
@@ -25,8 +26,9 @@ export async function requestQuestionRevision(form:FormData){
     return updated.count;
   });
   revalidatePath("/bank-soal");revalidatePath("/tryout");revalidatePath("/guru/soal");
-  if(!count)redirect(root+"?error=Versi+soal+berubah.+Muat+ulang+daftar.");
-  back("Soal ditarik ke draf untuk revisi.");
+  if(!count)return modalFailure("Versi soal berubah. Muat ulang daftar sebelum mengirim catatan.");
+  revalidatePath(root);
+  return modalSuccess("Soal ditarik ke draf untuk revisi.");
 }
 
 export async function createTopicPractice(form:FormData){

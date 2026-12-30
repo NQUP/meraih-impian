@@ -1,4 +1,4 @@
-import {MutationForm} from "@/components/mutation-form";
+import {ConfirmSubmit} from "@/components/confirm-submit";
 import {BackLink} from "@/components/workspace-controls";
 import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
@@ -8,7 +8,6 @@ import {prisma} from "@/lib/prisma";
 import {finishAttempt} from "@/lib/attempts";
 import {DashboardHeading,DashboardPanel,MetricGrid,DashboardEmpty} from "@/components/dashboard-ui";
 import {Feedback} from "@/components/workspace-controls";
-import {SubmitButton} from "@/components/submit-button";
 import {dateWib,taskState,taskLabels} from "@/lib/guided-learning";
 import {cancelTask} from "../actions";
 export default async function TaskDetail({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{message?:string;error?:string}>}){
@@ -35,6 +34,6 @@ export default async function TaskDetail({params,searchParams}:{params:Promise<{
  {t.cancelledAt&&<p className="alert alert-warning">Tugas ini dibatalkan.</p>}
  <MetricGrid label="Ringkasan tugas" items={[{label:"Penerima aktif",value:ids.length,icon:"fa-users"},{label:"Selesai",value:done.length,icon:"fa-check-circle"},{label:"Rata-rata nilai",value:done.length?Math.round(done.reduce((s,a)=>s+a.score,0)/done.length):"—",icon:"fa-chart-simple"}]}/>
  <DashboardPanel title="Detail tugas" className="mt-4"><p className="text-sm text-slate-600">{t.quiz.title} · {t.questionCount} soal</p>{t.instructions&&<p className="mt-2 whitespace-pre-wrap text-sm">{t.instructions}</p>}
- {!t.cancelledAt&&!t._count.attempts&&t.dueAt>now&&<details className="mt-4"><summary className="cursor-pointer text-sm text-rose-700">Batalkan tugas</summary><p className="text-sm mt-2 text-slate-500">Semua penerima akan mendapat notifikasi. Tugas hanya dapat dibatalkan sebelum siswa mulai.</p><MutationForm action={cancelTask} className="mt-2"><input type="hidden" name="id" value={id}/><SubmitButton className="btn btn-outline-danger btn-sm">Konfirmasi pembatalan</SubmitButton></MutationForm></details>}</DashboardPanel>
+ {!t.cancelledAt&&!t._count.attempts&&t.dueAt>now&&<div className="mt-4"><ConfirmSubmit action={cancelTask} fields={{id}} title="Batalkan tugas?" label="Batalkan tugas" description="Semua penerima akan mendapat notifikasi. Tugas hanya dapat dibatalkan sebelum siswa mulai."/></div>}</DashboardPanel>
  <DashboardPanel title="Hasil siswa" description="Hanya siswa bimbingan aktif yang dapat dilihat." className="mt-4">{t.recipients.length?<div className="overflow-auto"><table className="table table-hover align-middle mb-0 text-sm"><thead><tr><th>Siswa</th><th>Status</th><th>Nilai</th><th>Dikumpulkan</th></tr></thead><tbody>{t.recipients.map(r=>{const s=r.assignment.student,a=lookup.get(s.id),status=taskLabels[taskState(t,a,now)];return <tr key={s.id}><td><Link href={"/guru/siswa/"+s.id} className="font-semibold text-teal-800">{s.name}</Link><p className="text-xs text-slate-500">{s.class?.name??"Umum"}</p></td><td><span className={"badge "+status.style}>{status.label}</span></td><td>{a?.status==="COMPLETED"?Math.round(a.score):"—"}</td><td>{a?.completedAt?dateWib(a.completedAt):"—"}</td></tr>})}</tbody></table></div>:<DashboardEmpty title="Tidak ada penerima aktif"/>}</DashboardPanel></div>;
 }

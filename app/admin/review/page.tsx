@@ -1,3 +1,4 @@
+import {FormModal} from "@/components/form-modal";
 import {MutationForm} from "@/components/mutation-form";
 import {SubmitButton} from "@/components/submit-button";
 import {FilterForm} from "@/components/filter-form";
@@ -41,7 +42,7 @@ export default async function ReviewQueue({searchParams}:{searchParams:Promise<{
       {q.imageUrl&&<p className="mt-2 text-sm text-slate-600">Soal bergambar — periksa gambar melalui halaman edit.</p>}
       <div className="mt-3 grid gap-2 sm:grid-cols-2">{q.options.map(o=><div key={o.id} className={"rounded-lg p-3 text-sm "+(o.isCorrect?"bg-emerald-50 text-emerald-800":"bg-slate-50")}><strong>{o.label}.</strong> <MathText text={o.content}/></div>)}</div>
       <p className="mt-3 text-sm text-emerald-800"><strong>Kunci: </strong><MathText text={answerDisplay(q,q.correctAnswer,true)}/></p><p className="mt-3 whitespace-pre-wrap text-sm leading-6"><strong>Pembahasan: </strong><MathText text={q.explanation??"Belum tersedia"}/></p>
-      {q.status!=="DRAFT"&&<details className="mt-4"><summary className="cursor-pointer text-sm font-semibold text-teal-800">Kembalikan untuk revisi</summary><MutationForm action={requestQuestionRevision} className="mt-3 space-y-2"><input type="hidden" name="id" value={q.id}/><input type="hidden" name="version" value={q.updatedAt.toISOString()}/><textarea className="form-control" aria-label="Catatan revisi" name="note" required minLength={5} maxLength={500} placeholder="Jelaskan apa yang perlu diperbaiki"/><SubmitButton className="btn btn-outline-warning btn-sm" pendingText="Mengirim…">Kirim catatan</SubmitButton></MutationForm></details>}
+      {q.status!=="DRAFT"&&<div className="mt-4"><FormModal title="Kembalikan soal untuk revisi" trigger="Kembalikan untuk revisi" triggerClassName="btn btn-outline-warning btn-sm" submitLabel="Kirim catatan" pendingLabel="Mengirim…" action={requestQuestionRevision}><input type="hidden" name="id" value={q.id}/><input type="hidden" name="version" value={q.updatedAt.toISOString()}/><p className="text-sm text-slate-600">Soal {q.code} akan dikembalikan menjadi draf. Catatan ini dikirim kepada guru pembuat soal jika tersedia.</p><label><span className="form-label">Catatan revisi</span><textarea className="form-control" name="note" required minLength={5} maxLength={500} rows={4} placeholder="Jelaskan apa yang perlu diperbaiki"/></label></FormModal></div>}
     </article>)}</div>
     {!questions.length&&<div className="dashboard-panel mt-4"><DashboardEmpty title="Tidak ada soal yang cocok" description={filter.q||topicId?"Coba ubah filter.":"Soal dengan status yang dipilih akan muncul di sini."}/></div>}
     </QuestionBulkSelection>

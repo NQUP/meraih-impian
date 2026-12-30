@@ -1,0 +1,23 @@
+/* Keep the Bootstrap dialog/content layout, while using native dialog for keyboard
+   trapping, background inertness and reliable layering above the workspace. */
+dialog.mi-form-dialog{display:none;position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;border:0;background:transparent;overflow:hidden;color:var(--workspace-ink,#243c42)}
+dialog.mi-form-dialog[open]{display:block}
+dialog.mi-form-dialog::backdrop{background:rgba(13,30,34,.58);animation:mi-modal-backdrop .16s ease-out}
+.mi-form-dialog .modal-dialog{animation:mi-modal-enter .19s ease-out}
+.mi-form-dialog .modal-content{--bs-modal-bg:var(--workspace-panel,#fff);--bs-modal-color:var(--workspace-ink,#243c42);--bs-modal-border-color:var(--workspace-line,#d9e0e0);--bs-modal-header-border-color:var(--workspace-line,#dee2e6);--bs-modal-footer-border-color:var(--workspace-line,#dee2e6);border-radius:.75rem;box-shadow:0 15px 55px #112c3330}
+.mi-form-dialog .modal-title{font-size:1.1rem;font-weight:650;line-height:1.4;margin:0}
+.mi-form-dialog .modal-header,.mi-form-dialog .modal-footer{flex-shrink:0}
+.mi-form-dialog .modal-body{overscroll-behavior:contain}
+.mi-modal-fields{border:0;min-width:0;padding:0;margin:0}
+.workspace-layout[data-workspace-theme="dark"] .mi-form-dialog .btn-close{filter:invert(1) grayscale(100%) brightness(190%)}
+.mi-form-dialog .swal2-container{position:fixed;inset:0;z-index:1080}
+.mi-master-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.85rem 1rem;border:1px solid var(--workspace-line,#e2e8f0);border-radius:.65rem;background:var(--workspace-panel,#fff)}
+.mi-master-row small{display:block;margin-top:.2rem;color:var(--workspace-muted,#64748b);overflow-wrap:anywhere}
+.mi-master-row-actions{display:flex;flex-wrap:wrap;gap:.4rem;flex-shrink:0}
+@keyframes mi-modal-enter{from{opacity:0;transform:translateY(-9px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes mi-modal-backdrop{from{opacity:0}to{opacity:1}}
+@media(max-width:575px){.mi-form-dialog .modal-dialog{margin:.75rem}.mi-form-dialog .modal-dialog-scrollable{height:calc(100% - 1.5rem)}.mi-form-dialog .modal-dialog-centered{min-height:calc(100% - 1.5rem)}.mi-form-dialog .modal-content{max-height:100%;width:100%}.mi-master-row{align-items:flex-start;flex-direction:column}.mi-master-row-actions{width:100%}.mi-master-row-actions>button,.mi-master-row-actions>form{flex:1}.mi-master-row-actions>form button{width:100%}}
+.mi-form-actions{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;border-top:1px solid var(--workspace-line,#dee2e6);padding:.75rem 0;background:var(--workspace-panel,#fff)}
+/* Avoid hiding the editing area when MathLive's touch keyboard takes up space. */
+body:has(math-field:focus) .mi-form-actions{position:static}
+@media(max-width:575px){.mi-form-actions{padding-bottom:max(.75rem,env(safe-area-inset-bottom));}.mi-form-actions>.btn{flex:1}}
