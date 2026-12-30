@@ -2,6 +2,8 @@
 
 import {createContext,useCallback,useEffect,useRef,useState,type SubmitEvent,type ComponentPropsWithRef} from "react";
 import {useFormStatus} from "react-dom";
+import {mathValueError} from "@/lib/math-editor-document";
+import {errorAlert} from "@/lib/alerts";
 import {createSubmissionGate} from "@/lib/submission-gate";
 
 export const MutationPendingContext=createContext(false);
@@ -29,6 +31,16 @@ export function MutationForm({action,children,onSubmit,ref,...props}:Props){
   // Keep any existing validation (e.g. import must be previewed first).
   onSubmit?.(event);
   if(event.defaultPrevented)return;
+  for(const field of event.currentTarget.querySelectorAll<HTMLElement>("[data-visual-math-editor]")){
+   const input=field.querySelector<HTMLInputElement>("[data-visual-math-value]");
+   const label=field.dataset.visualMathLabel??"Editor";
+   const error=field.dataset.visualMathLoaded!=="true"?"Tunggu editor selesai dimuat.":mathValueError(input?.value??"",{label,required:field.dataset.visualMathRequired==="true",min:Number(field.dataset.visualMathMin)||undefined,max:Number(field.dataset.visualMathMax)||undefined,original:input?.dataset.originalValue});
+   if(error){
+    event.preventDefault();field.setAttribute("data-visual-math-invalid","");
+    void errorAlert(error).then(()=>{field.scrollIntoView({block:"center"});field.querySelector<HTMLElement>(".tiptap")?.focus();});
+    return;
+   }
+  }
   if(!gate.current.acquire()){event.preventDefault();return;}
   setLocked(true);
  }

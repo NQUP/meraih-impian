@@ -1,3 +1,4 @@
+import {VisualMathEditor} from "./visual-math-editor";
 import {getCurriculumScope,curriculumContentWhere,permitsSubject} from "@/lib/teacher-curriculum";
 import {MutationForm} from "@/components/mutation-form";
 import {FilterForm} from "@/components/filter-form";
@@ -41,17 +42,17 @@ export async function MaterialManager({ userId, teacher, params }: { userId: str
   return <div className="dashboard-page max-w-4xl"><BackLink href={path}>Daftar materi</BackLink><DashboardHeading title={selected?(readonly?"Detail materi":"Edit materi"):"Tulis materi baru"} description={selected?.title??"Isi materi dan contoh soal untuk satu topik."}/><Feedback error={params.error} message={params.message}/>
       <DashboardPanel title="Detail materi">
         {selected?.reviewNote && <p className="alert alert-warning" role="status">Catatan revisi: {selected.reviewNote}</p>}
-        {readonly && selected ? <><p className="mb-4 text-sm text-slate-600">Materi sudah terbit atau berada di luar penugasan. Hubungi admin untuk perubahan.</p><Link className="btn btn-outline-primary" href={"/materi/" + selected.id}>Lihat materi</Link></> : topics.length ? <MutationForm action={saveMaterial} className="space-y-4">
+        {readonly && selected ? <><p className="mb-4 text-sm text-slate-600">Materi sudah terbit atau berada di luar penugasan. Hubungi admin untuk perubahan.</p><Link className="btn btn-outline-primary" href={"/materi/" + selected.id}>Lihat materi</Link></> : topics.length ? <MutationForm key={selected?.id??"new"} action={saveMaterial} className="space-y-4">
           <input type="hidden" name="id" value={selected?.id ?? ""}/>
           <label className="block"><span className="form-label">Topik</span><select name="topicId" className="form-select" defaultValue={selected?.topicId ?? ""} required><option value="" disabled>Pilih topik</option>{topics.map(t=><option key={t.id} value={t.id}>{t.subject.educationLevel.name} · {t.subject.class?.name ?? "Umum"} · {t.subject.name} · {t.name}</option>)}</select></label>
           <label className="block"><span className="form-label">Judul</span><input name="title" className="form-control" minLength={5} maxLength={160} defaultValue={selected?.title} required/></label>
           <label className="block"><span className="form-label">Ringkasan</span><textarea name="summary" className="form-control" rows={2} minLength={10} maxLength={500} defaultValue={selected?.summary} required/></label>
-          <label className="block"><span className="form-label">Penjelasan materi</span><textarea name="content" className="form-control" rows={9} minLength={30} maxLength={30000} defaultValue={selected?.content} required/><span className="form-text">Gunakan paragraf dan baris baru. Rumus matematika dapat ditulis dengan sintaks KaTeX.</span></label>
-          <label className="block"><span className="form-label">Contoh soal dan pembahasan</span><textarea name="example" className="form-control" rows={5} minLength={10} maxLength={10000} defaultValue={selected?.example} required/></label>
+          <VisualMathEditor name="content" label="Penjelasan materi" initialValue={selected?.content} required minLength={30} maxLength={30000}/>
+          <VisualMathEditor name="example" label="Contoh soal dan pembahasan" initialValue={selected?.example} required minLength={10} maxLength={10000}/>
           {teacher ? <input type="hidden" name="status" value="REVIEW"/> : <><label className="block"><span className="form-label">Status publikasi</span><select className="form-select" name="status" defaultValue={selected?.status ?? "REVIEW"}>{Object.entries(statusLabel).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label className="block"><span className="form-label">Catatan revisi (untuk status draf)</span><textarea className="form-control" name="reviewNote" maxLength={500} defaultValue={selected?.reviewNote ?? ""}/></label></>}
           <div className="flex flex-wrap gap-2"><SubmitButton>{teacher ? "Ajukan review" : "Simpan materi"}</SubmitButton><Link className="btn btn-outline-secondary" href={path}>Batal</Link></div>{selected?.status==="PUBLISHED"&&<Link className="btn btn-outline-primary ms-2" href={"/materi/" + selected.id}>Lihat materi</Link>}
         </MutationForm> : <p className="text-sm text-slate-600">Tidak ada topik yang belum memiliki materi. Pilih materi di daftar{teacher ? " atau hubungi admin untuk menambahkan topik." : " atau tambahkan topik pada Data master."}</p>}
-        {selected && <details className="mt-6 rounded-lg border bg-slate-50 p-4"><summary className="font-semibold cursor-pointer">Pratinjau materi tersimpan</summary><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7"><MathText text={selected.content}/></p><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7"><MathText text={selected.example}/></p></details>}
+        {readonly && selected && <details className="mt-6 rounded-lg border bg-slate-50 p-4"><summary className="font-semibold cursor-pointer">Pratinjau materi tersimpan</summary><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7"><MathText text={selected.content}/></p><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7"><MathText text={selected.example}/></p></details>}
       </DashboardPanel>
   </div>;
 }

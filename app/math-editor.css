@@ -1,0 +1,21 @@
+.mi-math-editor{min-width:0;max-width:100%}
+.mi-math-frame,.mi-math-loading{border:1px solid var(--workspace-input-border,#ced4da);border-radius:.5rem;background:var(--workspace-input,#fff);color:var(--workspace-ink,#243c42);min-width:0;overflow:hidden}
+.mi-math-frame:focus-within{border-color:var(--workspace-link,#14787a);box-shadow:0 0 0 2px var(--workspace-accent-soft,#d8eee8)}
+.mi-math-editor[data-visual-math-invalid] .mi-math-frame{border-color:#dc3545}
+.mi-math-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem;padding:.45rem .55rem;background:var(--workspace-panel,#f8f9fa);border-bottom:1px solid var(--workspace-line,#dee2e6)}
+.mi-math-toolbar .mi-math-tool{min-width:2.15rem;min-height:2rem;font-size:1rem;line-height:1.1;font-weight:500;padding:.3rem .45rem}
+.mi-math-extra{display:flex;flex-wrap:wrap;gap:.3rem;flex-basis:100%;padding-top:.25rem}
+.mi-math-frame .tiptap{min-height:7rem;padding:.75rem;line-height:1.75;outline:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.mi-math-compact .tiptap{min-height:3.2rem;padding:.5rem .65rem}
+.mi-math-frame .tiptap p{margin:0;min-height:1.75em}
+.mi-math-node{display:inline-block;vertical-align:middle;max-width:100%;border-radius:.3rem;margin:0 .13rem;white-space:normal}
+.mi-math-node.mi-math-display{display:block;width:max-content;margin:.3rem 0}
+.mi-math-node math-field{display:inline-block;max-width:100%;min-width:1.8rem;font-size:1.12em;padding:0 .3rem;border:1px solid var(--workspace-line,#cbd5dc);border-radius:.3rem;background:var(--workspace-panel,#fff);color:inherit;--caret-color:var(--workspace-link,#14787a);--selection-background-color:var(--workspace-accent-soft,#d8eee8);--selection-color:var(--workspace-ink,#243c42);--placeholder-color:var(--workspace-muted,#537072)}
+.mi-math-node math-field:focus-within{border-color:var(--workspace-link,#14787a)}
+.mi-math-node math-field::part(menu-toggle){display:none}
+.mi-math-node math-field::part(virtual-keyboard-toggle){color:var(--workspace-muted,#537072)}
+.mi-math-help{display:block;padding:.45rem .65rem;border-top:1px solid var(--workspace-line,#dee2e6);font-size:.75rem;color:var(--workspace-muted,#64748b)}
+.mi-math-loading{display:flex;align-items:center;gap:.5rem;min-height:5rem;padding:1rem;font-size:.875rem}
+@media(max-width:575px){.mi-math-toolbar .mi-math-tool{min-width:2.5rem;min-height:2.5rem}.mi-math-frame .tiptap{font-size:16px}}
+.mi-math-actions{display:flex;flex-wrap:wrap;gap:.3rem;flex-basis:100%}
+body:has(.workspace-layout[data-workspace-theme="dark"]){--keyboard-background:#172e32;--keyboard-toolbar-background:#203a3d;--keyboard-toolbar-background-hover:#365052;--keyboard-toolbar-background-selected:#345456;--keyboard-toolbar-text:#d1e3e0;--keyboard-toolbar-text-active:#fff;--keycap-background:#294448;--keycap-background-hover:#3e595c;--keycap-background-pressed:#497173;--keycap-text:#e7efed;--keycap-text-hover:#fff;--keycap-text-pressed:#fff;--keycap-border-bottom:#133033;--keycap-secondary-background:#365356;--keycap-secondary-background-hover:#476366;--keycap-secondary-text:#edf5f3;--keycap-primary-background:#428d85;--keycap-primary-text:#fff;--keyboard-accent-color:#8fd4c4}

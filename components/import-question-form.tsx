@@ -1,4 +1,5 @@
 "use client";
+import {MathText} from "./math-text";
 import {createSubmissionGate} from "@/lib/submission-gate";
 import {MutationForm} from "@/components/mutation-form";
 import {PendingLabel} from "@/components/loading-indicator";
@@ -69,7 +70,7 @@ export function ImportQuestionForm({subjects,topics,action,previewUrl}:{
   {error&&<p className="field-wide alert alert-danger" role="alert">{error}</p>}
   {rows.length>0&&<>
    <div className="field-wide min-w-0 rounded-lg border border-emerald-200 p-4"><p role="status" className="text-sm font-semibold text-emerald-800"><i className="fa-solid fa-circle-check mr-2" aria-hidden="true"/>{rows.length} soal valid. Periksa sebelum mengimpor.</p><div className="mt-3 max-h-96 overflow-auto">
-    {rows.map(row=><details key={row.code} className="border-b border-slate-200 py-3 text-sm"><summary className="cursor-pointer break-words"><b>{row.code} · {questionTypeLabels[row.questionType]} · Kunci {row.correctAnswer}</b><span className="mt-1 block whitespace-pre-wrap break-words">{row.content}</span></summary><div className="mt-3 space-y-1">{row.options.map(o=><p className={o.isCorrect?"font-semibold text-emerald-800":""} key={o.label}>{o.label}. {o.content}</p>)}<p className="mt-2 whitespace-pre-wrap text-slate-600"><b>Pembahasan:</b> {row.explanation}</p></div></details>)}
+    {rows.map(row=><details key={row.code} className="border-b border-slate-200 py-3 text-sm"><summary className="cursor-pointer break-words"><b>{row.code} · {questionTypeLabels[row.questionType]} · Kunci {row.correctAnswer}</b><span className="mt-1 block whitespace-pre-wrap break-words"><MathText text={row.content}/></span></summary><div className="mt-3 space-y-1">{row.options.map(o=><p className={o.isCorrect?"font-semibold text-emerald-800":""} key={o.label}>{o.label}. <MathText text={o.content}/></p>)}<p className="mt-2 whitespace-pre-wrap text-slate-600"><b>Pembahasan:</b> <MathText text={row.explanation}/></p></div></details>)}
    </div></div>
    <div className="field-wide question-import-actions"><ConfirmImport count={rows.length}/></div>
   </>}

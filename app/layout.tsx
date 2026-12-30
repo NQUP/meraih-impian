@@ -7,6 +7,7 @@ import "sweetalert2/dist/sweetalert2.min.css";
 import {FlashAlerts} from "@/components/action-feedback";
 import "./workspace-theme.css";
 import "./motion.css";
+import "./math-editor.css";
 import {cookies} from "next/headers";
 import {parseWorkspaceTheme,WORKSPACE_THEME_COOKIE} from "@/lib/workspace-theme";
 import { SiteFooter, SiteHeader } from "@/components/site-header";

@@ -4,6 +4,7 @@ import {notFound} from "next/navigation";
 import {prisma} from "@/lib/prisma";
 import {createQuestionAction,updateQuestionAction,deleteResourceAction} from "@/app/actions";
 import {QuestionAnswerFields} from "./question-answer-fields";
+import {VisualMathEditor} from "./visual-math-editor";
 import {QuestionImageField} from "./question-image-field";
 import {DashboardHeading,DashboardPanel} from "./dashboard-ui";
 import {BackLink,Feedback} from "./workspace-controls";
@@ -25,7 +26,7 @@ export async function AdminQuestionEditorPage({id,error}:{id?:string;error?:stri
   <Feedback error={error}/>
   <DashboardPanel title="Detail soal">
    {q?.reviewNote&&<p className="alert alert-warning">Catatan revisi: {q.reviewNote}</p>}
-   <MutationForm action={q?updateQuestionAction:createQuestionAction} className="space-y-5">
+   <MutationForm key={q?.id??"new"} action={q?updateQuestionAction:createQuestionAction} className="space-y-5">
     {q&&<input type="hidden" name="id" value={q.id}/>}
     <div className="form-grid">
      {q&&<div className="field"><span>Kode soal</span><strong>{q.code}</strong></div>}
@@ -34,8 +35,8 @@ export async function AdminQuestionEditorPage({id,error}:{id?:string;error?:stri
      <label className="field"><span>Semester</span><select className="form-select" name="semester" defaultValue={q?.semester??""}><option value="">Umum</option><option>1</option><option>2</option></select></label>
      <label className="field"><span>Kurikulum (opsional)</span><input name="curriculum" className="form-control" defaultValue={q?.curriculum??""} maxLength={80}/></label>
     </div>
-    <section className="border-t pt-4"><h3 className="mb-3 font-semibold">Pertanyaan dan jawaban</h3><label className="field mb-3"><span>Isi pertanyaan</span><textarea className="form-control" name="content" defaultValue={q?.content} minLength={10} required rows={4}/><small className="text-slate-500">Tulis rumus dengan sintaks KaTeX, misalnya <code>{String.raw`\(\frac{1}{2}\)`}</code>.</small></label>
-     <div className="form-grid"><QuestionImageField initial={q?.imageUrl??""}/><QuestionAnswerFields initialType={q?.questionType} initialKey={q?.correctAnswer} initialOptions={q?.options.map(o=>({label:o.label,content:o.content}))}/><label className="field field-wide"><span>Pembahasan</span><textarea className="form-control" name="explanation" defaultValue={q?.explanation??""} required rows={4}/></label></div>
+    <section className="border-t pt-4"><h3 className="mb-3 font-semibold">Pertanyaan dan jawaban</h3><div className="mb-3"><VisualMathEditor name="content" label="Isi pertanyaan" initialValue={q?.content} required minLength={10} maxLength={10000}/></div>
+     <div className="form-grid"><QuestionImageField initial={q?.imageUrl??""}/><QuestionAnswerFields initialType={q?.questionType} initialKey={q?.correctAnswer} initialOptions={q?.options.map(o=>({label:o.label,content:o.content}))}/><div className="field-wide"><VisualMathEditor name="explanation" label="Pembahasan" initialValue={q?.explanation??""} required minLength={3}/></div></div>
     </section>
     <section className="border-t pt-4"><label className="field max-w-sm"><span>Status publikasi</span><select name="status" className="form-select" defaultValue={q?.status??"DRAFT"}><option value="DRAFT">Draf</option><option value="PUBLISHED">Terbit</option></select><small className="text-slate-500">Hanya soal berstatus Terbit yang dapat digunakan siswa.</small></label><div className="mt-4 flex flex-wrap gap-2"><SubmitButton>Simpan soal</SubmitButton><Link href="/admin/soal" className="btn btn-outline-secondary">Batal</Link></div></section>
    </MutationForm>
