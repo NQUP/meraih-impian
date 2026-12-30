@@ -1,4 +1,5 @@
 "use client";
+import {createSubmissionGate} from "@/lib/submission-gate";
 import {PendingLabel} from "@/components/loading-indicator";
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
 import {useRouter} from "next/navigation";
@@ -23,6 +24,7 @@ export function QuestionBulkSelection({scope,filter,rows,total,children}:{scope:
  const [selected,setSelected]=useState<Map<string,string>>(()=>new Map());
  const [busy,setBusy]=useState(false);
  const [processing,setProcessing]=useState(false);
+ const operationGate=useRef(createSubmissionGate());
  const [error,setError]=useState("");
  const [confirm,setConfirm]=useState<BulkAction|null>(null);
  const [note,setNote]=useState("");
@@ -43,6 +45,7 @@ export function QuestionBulkSelection({scope,filter,rows,total,children}:{scope:
   setSelected(old=>{const next=new Map(old);for(const [id,version] of rows){if(checked){if(!next.has(id))next.set(id,version);}else next.delete(id);}return next;});
  }
  async function selectAll(){
+  if(!operationGate.current.acquire())return;
   setBusy(true);setError("");
   try{
    const result=await selectFilteredQuestions(scope,filter);
@@ -51,13 +54,14 @@ export function QuestionBulkSelection({scope,filter,rows,total,children}:{scope:
    // Keep any deliberately selected older version, not silently overwrite it.
    setSelected(new Map(versions.map(([id,version])=>[id,selected.get(id)??version])));
    if(!versions.length)setError("Tidak ada soal yang masih memenuhi filter. Muat ulang daftar.");
-  }catch{setError("Daftar soal gagal dimuat. Coba lagi.");}finally{setBusy(false);}
+  }catch{setError("Daftar soal gagal dimuat. Coba lagi.");}finally{operationGate.current.release();setBusy(false);}
  }
  function open(action:BulkAction){setError("");setNote("");setConfirm(action);}
  function close(){if(processing)return;dialog.current?.close();setConfirm(null);}
  async function execute(){
   if(!confirm||!count||processing)return;
   if(confirm==="revision"&&note.trim().length<5){setError("Isi catatan revisi minimal 5 karakter.");return;}
+  if(!operationGate.current.acquire())return;
   setProcessing(true);setError("");
   try{
    const result=await runQuestionBulk({scope,filter,action:confirm,entries:[...selected.entries()],note});
@@ -66,7 +70,7 @@ export function QuestionBulkSelection({scope,filter,rows,total,children}:{scope:
    const message=result.changed+" soal "+verb+"."+(result.skipped?" "+result.skipped+" soal dilewati karena versi, status, akses, atau relasi sudah berubah.":"");
    setSelected(new Map());dialog.current?.close();setConfirm(null);setNote("");
    router.replace(bulkReturnPath(scope,filter,message),{scroll:true});
-  }catch{setError("Terjadi kesalahan saat memproses. Muat ulang daftar untuk memeriksa hasil.");}finally{setProcessing(false);}
+  }catch{setError("Terjadi kesalahan saat memproses. Muat ulang daftar untuk memeriksa hasil.");}finally{operationGate.current.release();setProcessing(false);}
  }
  return <SelectionContext.Provider value={{selected,disabled,toggle}}>
   {total>0&&<div className="mb-4 rounded-lg border border-slate-200 bg-white p-3 space-y-2">

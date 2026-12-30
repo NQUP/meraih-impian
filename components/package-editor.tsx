@@ -1,4 +1,5 @@
 "use client";
+import {MutationForm} from "@/components/mutation-form";
 import {PendingLabel,Spinner} from "@/components/loading-indicator";
 import {useActionState,useRef,useState} from "react";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export function PackageEditor({teacher,subjects,topics,initial,initialRows,initi
  const invalid=selected.some(q=>q.status!=="PUBLISHED");
  const list=chosenOnly?selected:result.rows;
  function toggle(q:Question){setSelected(old=>old.some(o=>o.id===q.id)?old.filter(o=>o.id!==q.id):old.length<500?[...old,q]:old);}
- return <form action={action} className="space-y-5">
+ return <MutationForm action={action} className="space-y-5">
   {d.id&&<input type="hidden" name="id" value={d.id}/>}
   <section><h2 className="mb-3">Informasi paket</h2><div className="form-grid">
    <label className="field field-wide"><span>Judul paket</span><input className="form-control" name="title" required minLength={5} maxLength={160} value={d.title} onChange={e=>{const title=e.target.value;setDraft(v=>({...v,title,...(!slugManual?{slug:title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,160)}:{})}));}}/></label>
@@ -66,5 +67,5 @@ export function PackageEditor({teacher,subjects,topics,initial,initialRows,initi
    {state.error&&<p role="alert" className="alert alert-danger mt-3">{state.error}</p>}
    <div className="mt-4 flex flex-wrap gap-2"><SubmitButton disabled={!selected.length||invalid||loading}>{teacher?"Simpan draf":"Simpan paket"}</SubmitButton><Link className="btn btn-outline-secondary" href={teacher?"/guru/paket":"/admin/paket"}>Batal</Link></div>
   </section>
- </form>;
+ </MutationForm>;
 }

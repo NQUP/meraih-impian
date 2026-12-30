@@ -1,4 +1,5 @@
 "use client";
+import {MutationForm} from "@/components/mutation-form";
 import {useActionState,useState} from "react";
 import Link from "next/link";
 import {submitBulkPackages} from "@/app/admin/paket/massal/actions";
@@ -17,7 +18,7 @@ export function BulkPackageForm({options,total,rows}:{options:BulkPackageOptions
  const count=chosen.reduce((n,r)=>n+r.count,0);
  function toggle(key:string,checked:boolean){setSelected(old=>{const next=new Set(old);if(checked)next.add(key);else next.delete(key);return next;});}
  function statusChange(value:"DRAFT"|"PUBLISHED"){setStatus(value);if(value==="DRAFT")setSelected(old=>new Set(rows.filter(r=>r.kind==="new"&&old.has(r.key)).map(r=>r.key)));}
- return <form action={action} className="mt-4 space-y-4">
+ return <MutationForm action={action} className="mt-4 space-y-4">
  <input type="hidden" name="level" value={options.level}/><input type="hidden" name="size" value={options.size}/>
  <DashboardPanel title="Pratinjau paket" description={total+" soal belum masuk paket latihan yang siap digunakan."}>
  {!rows.length?<DashboardEmpty title="Tidak ada paket baru yang perlu dibuat" description="Soal terbit yang memenuhi syarat sudah masuk paket latihan atau belum tersedia." action={<Link href="/admin/paket" className="btn btn-outline-primary btn-sm">Lihat daftar paket</Link>}/>:<>
@@ -30,5 +31,5 @@ export function BulkPackageForm({options,total,rows}:{options:BulkPackageOptions
  <p className="mt-3 text-sm text-slate-600" aria-live="polite">{chosen.length} paket dipilih · {count} soal{newCount>0?" · "+newCount+" paket baru":""}{draftCount>0?" · "+draftCount+" draf diterbitkan":""}</p>
  {state.error&&<p role="alert" className="alert alert-danger mt-3">{state.error} <Link className="font-semibold" href={"/admin/paket/massal?"+new URLSearchParams({level:options.level,size:String(options.size)})} onClick={e=>{e.preventDefault();window.location.reload();}}>Muat ulang pratinjau</Link></p>}
  <div className="flex flex-wrap gap-2 mt-3"><SubmitButton disabled={!chosen.length} pendingText="Memproses paket…">{status==="PUBLISHED"?"Buat & terbitkan paket":"Simpan draf paket"}</SubmitButton><Link href="/admin/paket" className="btn btn-outline-secondary">Batal</Link></div></DashboardPanel>}
- </form>;
+ </MutationForm>;
 }

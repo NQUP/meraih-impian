@@ -6,6 +6,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions";
+import { MutationForm } from "@/components/mutation-form";
 import { SubmitButton } from "@/components/submit-button";
 import {
   workspaceThemeCookie,
@@ -248,7 +249,7 @@ function AccountMenu({
           </div>
         </div>
         <hr className="dropdown-divider" />
-        <form action={logoutAction}>
+        <MutationForm action={logoutAction}>
           <SubmitButton
             className="dropdown-item text-danger"
             pendingText="Sedang keluar…"
@@ -259,7 +260,7 @@ function AccountMenu({
             />{" "}
             Keluar
           </SubmitButton>
-        </form>
+        </MutationForm>
       </div>
     </div>
   );
@@ -287,12 +288,6 @@ function WorkspaceLayout({
       isGroup(entry) &&
       entry.children.some((item) => item.href === active?.href),
   );
-  const pageLabel =
-    pathname === "/profil"
-      ? "Profil"
-      : pathname === "/notifikasi"
-        ? "Notifikasi"
-        : (active?.label ?? "Ruang kerja");
   const navId = useId();
   const routeKey = pathname + "?" + (tab ?? "");
   // One selected group per route, with the active route as the default.

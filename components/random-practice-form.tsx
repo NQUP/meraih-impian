@@ -1,4 +1,5 @@
 "use client";
+import {MutationForm} from "@/components/mutation-form";
 import {useState} from "react";
 import {generatePractice} from "@/app/latihan/acak/actions";
 import {SubmitButton} from "@/components/submit-button";
@@ -14,7 +15,7 @@ export function RandomPracticeForm({subjects,topics,buckets}:{subjects:Subject[]
  function resetSubject(value:string){setSubject(value);setTopic("");setCurriculum("");}
  const levels=[...new Set(subjects.map(s=>s.level))];
  const classes=[...new Set(subjects.filter(s=>s.level===level).map(s=>s.className))];
- return <form action={generatePractice} className="space-y-4">
+ return <MutationForm action={generatePractice} className="space-y-4">
  <div className="grid gap-3 sm:grid-cols-2">
  <label><span className="form-label">Jenjang</span><select className="form-select" name="level" aria-label="Jenjang" required value={level} onChange={e=>{setLevel(e.target.value);setCls("");resetSubject("");}}><option value="">Pilih jenjang</option>{levels.map(v=><option key={v}>{v}</option>)}</select></label>
  <label><span className="form-label">Kelas</span><select className="form-select" name="class" aria-label="Kelas" required disabled={!level} value={cls} onChange={e=>{setCls(e.target.value);resetSubject("");}}><option value="">Pilih kelas</option>{classes.map(v=><option key={v}>{v}</option>)}</select></label>
@@ -25,5 +26,5 @@ export function RandomPracticeForm({subjects,topics,buckets}:{subjects:Subject[]
  {curricula.length>0&&<label><span className="form-label">Kurikulum</span><select className="form-select" name="curriculum" value={curriculum} onChange={e=>setCurriculum(e.target.value)}><option value="">Semua kurikulum</option>{curricula.map(c=><option key={c}>{c}</option>)}</select></label>}
  <label><span className="form-label">Jumlah soal</span><select className="form-select" name="count" aria-label="Jumlah soal" disabled={!count} value={count} onChange={e=>setRequested(Number(e.target.value))}>{!count&&<option value={0}>Belum tersedia</option>}{[...new Set([1,3,5,10,15,20,30,count,Math.min(30,available)])].filter(n=>n>0&&n<=Math.min(available,30)).sort((a,b)=>a-b).map(n=><option key={n} value={n}>{n} soal</option>)}</select></label>
  </div>{subject&&<p className="text-sm text-slate-600" role="status">{available?available+" soal tersedia sesuai pilihan.":"Belum ada soal yang cocok. Coba ubah filter."}</p>}<SubmitButton disabled={!count}>Mulai latihan acak</SubmitButton>
- </form>;
+ </MutationForm>;
 }

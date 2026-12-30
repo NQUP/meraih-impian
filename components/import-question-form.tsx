@@ -1,4 +1,6 @@
 "use client";
+import {createSubmissionGate} from "@/lib/submission-gate";
+import {MutationForm} from "@/components/mutation-form";
 import {PendingLabel} from "@/components/loading-indicator";
 
 import {questionTypeLabels,type QuestionType} from "@/lib/question-types";
@@ -26,14 +28,14 @@ export function ImportQuestionForm({subjects,topics,action,previewUrl}:{
  const [topic,setTopic]=useState("");
  const [rows,setRows]=useState<Row[]>([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
- const form=useRef<HTMLFormElement>(null),revision=useRef(0);
+ const form=useRef<HTMLFormElement>(null),revision=useRef(0),previewGate=useRef(createSubmissionGate());
  const levels=[...new Map(subjects.map(s=>[s.levelId,s.levelName])).entries()];
  const classes=[...new Map(subjects.filter(s=>s.levelId===level).map(s=>[s.classId??general,s.className??"Umum"])).entries()];
  const available=subjects.filter(s=>s.levelId===level&&(s.classId??general)===cls);
 
  function changed(){revision.current++;setRows([]);setError("");}
  async function preview(){
-  if(!form.current?.reportValidity())return;
+  if(!form.current?.reportValidity()||!previewGate.current.acquire())return;
   const rev=revision.current;setRows([]);setError("");setBusy(true);
   try{
    const res=await fetch(previewUrl,{method:"POST",body:new FormData(form.current)});
@@ -43,10 +45,10 @@ export function ImportQuestionForm({subjects,topics,action,previewUrl}:{
    setRows(data.rows);
   }catch(e){
    if(rev===revision.current)setError(e instanceof Error?e.message:"Validasi gagal.");
-  }finally{setBusy(false);}
+  }finally{previewGate.current.release();setBusy(false);}
  }
  if(!subjects.length)return <p className="alert alert-info">Mata pelajaran belum tersedia. Hubungi admin untuk menambahkan data master.</p>;
- return <form ref={form} action={action} className="form-grid question-import-form" onChange={changed} onSubmit={e=>{if(!rows.length||busy)e.preventDefault();}}>
+ return <MutationForm ref={form} action={action} className="form-grid question-import-form" onChange={changed} onSubmit={e=>{if(!rows.length||busy)e.preventDefault();}}>
   <div className="field"><label htmlFor="import-level">Jenjang</label><select id="import-level" className="form-select" value={level} required onChange={e=>{setLevel(e.target.value);setClass("");setSubject("");setTopic("");}}>
    <option value="">Pilih jenjang</option>{levels.map(([id,name])=><option key={id} value={id}>{name}</option>)}
   </select></div>
@@ -70,5 +72,5 @@ export function ImportQuestionForm({subjects,topics,action,previewUrl}:{
    </div></div>
    <div className="field-wide question-import-actions"><ConfirmImport count={rows.length}/></div>
   </>}
- </form>;
+ </MutationForm>;
 }

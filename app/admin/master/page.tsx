@@ -1,3 +1,4 @@
+import {MutationForm} from "@/components/mutation-form";
 import {SubmitButton} from "@/components/submit-button";
 import {FilterForm} from "@/components/filter-form";
 import Link from "next/link";
@@ -32,40 +33,40 @@ export default async function MasterManager({searchParams}:{searchParams:Promise
   <FilterForm action="" className="workspace-filter"><input name="tab" type="hidden" value={tab}/><label className="workspace-filter-search"><span className="form-label">Cari {tabs[tab].toLowerCase()}</span><input className="form-control" name="q" defaultValue={q} placeholder="Cari nama atau jenjang"/></label><div className="workspace-filter-actions"><SubmitButton className="btn btn-primary" pendingText="Memuat hasil…">Cari</SubmitButton>{q&&<Link href={"/admin/master?tab="+tab} className="btn btn-outline-secondary">Reset</Link>}</div></FilterForm>
       {tab==="level"&&<div className="manage-stack">{visible(filteredLevels).map((level) =>
         <details key={level.id} className="manage-item"><summary><span><strong>{level.name}</strong><small>{level.description ?? "Tanpa deskripsi"}</small></span><span>Edit</span></summary>
-          <form className="form-grid" action={updateLevelAction}>
+          <MutationForm className="form-grid" action={updateLevelAction}>
             <input type="hidden" name="id" value={level.id} />
             <div className="field"><label>Nama</label><input className="form-control" name="name" defaultValue={level.name} /></div>
             <div className="field"><label>Urutan</label><input className="form-control" name="sortOrder" type="number" defaultValue={level.sortOrder} /></div>
             <div className="field field-wide"><label>Deskripsi</label><input className="form-control" name="description" defaultValue={level.description ?? ""} /></div>
-            <SubmitButton className="btn btn-primary w-fit" pendingText="Menyimpan…">Simpan</SubmitButton></form><div className="mb-3"><ConfirmSubmit action={deleteResourceAction} fields={{resource:"level",id:level.id}} title="Hapus data master?" label="Hapus" description="Data hanya dapat dihapus jika tidak digunakan oleh data lain."/></div>
+            <SubmitButton className="btn btn-primary w-fit" pendingText="Menyimpan…">Simpan</SubmitButton></MutationForm><div className="mb-3"><ConfirmSubmit action={deleteResourceAction} fields={{resource:"level",id:level.id}} title="Hapus data master?" label="Hapus" description="Data hanya dapat dihapus jika tidak digunakan oleh data lain."/></div>
         </details>)}</div>}
       {tab==="class"&&<div className="manage-stack">{visible(filteredClasses).map((item) =>
         <details key={item.id} className="manage-item"><summary><span><strong>{item.name}</strong><small>{item.educationLevel.name}</small></span><span>Edit</span></summary>
-          <form className="form-grid" action={updateClassAction}>
+          <MutationForm className="form-grid" action={updateClassAction}>
             <input type="hidden" name="id" value={item.id} />
             <div className="field"><label>Jenjang</label><select className="form-select" name="educationLevelId" defaultValue={item.educationLevelId}>{levels.map((level) => <option value={level.id} key={level.id}>{level.name}</option>)}</select></div>
             <div className="field"><label>Nama</label><input className="form-control" name="name" defaultValue={item.name} /></div>
             <div className="field"><label>Urutan</label><input className="form-control" type="number" name="sortOrder" defaultValue={item.sortOrder} /></div>
-            <SubmitButton className="btn btn-primary w-fit" pendingText="Menyimpan…">Simpan</SubmitButton></form><div className="mb-3"><ConfirmSubmit action={deleteResourceAction} fields={{resource:"class",id:item.id}} title="Hapus data master?" label="Hapus" description="Data hanya dapat dihapus jika tidak digunakan oleh data lain."/></div>
+            <SubmitButton className="btn btn-primary w-fit" pendingText="Menyimpan…">Simpan</SubmitButton></MutationForm><div className="mb-3"><ConfirmSubmit action={deleteResourceAction} fields={{resource:"class",id:item.id}} title="Hapus data master?" label="Hapus" description="Data hanya dapat dihapus jika tidak digunakan oleh data lain."/></div>
         </details>)}</div>}
       {tab==="subject"&&<div className="manage-stack">{visible(filteredSubjects).map((item) =>
         <details key={item.id} className="manage-item"><summary><span><strong>{item.name}</strong><small>{item.educationLevel.name}{item.class ? ` · ${item.class.name}` : " · Semua kelas"}</small></span><span>Edit</span></summary>
-          <form className="form-grid" action={updateSubjectAction}>
+          <MutationForm className="form-grid" action={updateSubjectAction}>
             <input type="hidden" name="id" value={item.id} />
             <div className="field"><label>Jenjang</label><select className="form-select" name="educationLevelId" defaultValue={item.educationLevelId}>{levels.map((level) => <option value={level.id} key={level.id}>{level.name}</option>)}</select></div>
             <div className="field"><label>Kelas</label><select className="form-select" name="classId" defaultValue={item.classId ?? ""}><option value="">Semua kelas</option>{classes.map((classItem) => <option value={classItem.id} key={classItem.id}>{classItem.educationLevel.name} - {classItem.name}</option>)}</select></div>
             <div className="field"><label>Nama</label><input className="form-control" name="name" defaultValue={item.name} /></div>
             <div className="field field-wide"><label>Deskripsi</label><input className="form-control" name="description" defaultValue={item.description ?? ""} /></div>
-            <SubmitButton className="btn btn-primary w-fit" pendingText="Menyimpan…">Simpan</SubmitButton></form><div className="mb-3"><ConfirmSubmit action={deleteResourceAction} fields={{resource:"subject",id:item.id}} title="Hapus data master?" label="Hapus" description="Data hanya dapat dihapus jika tidak digunakan oleh data lain."/></div>
+            <SubmitButton className="btn btn-primary w-fit" pendingText="Menyimpan…">Simpan</SubmitButton></MutationForm><div className="mb-3"><ConfirmSubmit action={deleteResourceAction} fields={{resource:"subject",id:item.id}} title="Hapus data master?" label="Hapus" description="Data hanya dapat dihapus jika tidak digunakan oleh data lain."/></div>
         </details>)}</div>}
       {tab==="topic"&&<div className="manage-stack">{visible(filteredTopics).map((item) =>
         <details key={item.id} className="manage-item"><summary><span><strong>{item.name}</strong><small>{item.subject.educationLevel.name} · {item.subject.class?.name??"Umum"} · {item.subject.name}</small></span><span>Edit</span></summary>
-          <form className="form-grid" action={updateTopicAction}>
+          <MutationForm className="form-grid" action={updateTopicAction}>
             <input type="hidden" name="id" value={item.id} />
             <div className="field"><label>Mata pelajaran</label><select className="form-select" name="subjectId" defaultValue={item.subjectId}>{subjects.map((subject) => <option value={subject.id} key={subject.id}>{subject.educationLevel.name} · {subject.class?.name??"Umum"} · {subject.name}</option>)}</select></div>
             <div className="field"><label>Nama</label><input className="form-control" name="name" defaultValue={item.name} /></div>
             <div className="field field-wide"><label>Deskripsi</label><input className="form-control" name="description" defaultValue={item.description ?? ""} /></div>
-            <SubmitButton className="btn btn-primary w-fit" pendingText="Menyimpan…">Simpan</SubmitButton></form><div className="mb-3"><ConfirmSubmit action={deleteResourceAction} fields={{resource:"topic",id:item.id}} title="Hapus data master?" label="Hapus" description="Data hanya dapat dihapus jika tidak digunakan oleh data lain."/></div>
+            <SubmitButton className="btn btn-primary w-fit" pendingText="Menyimpan…">Simpan</SubmitButton></MutationForm><div className="mb-3"><ConfirmSubmit action={deleteResourceAction} fields={{resource:"topic",id:item.id}} title="Hapus data master?" label="Hapus" description="Data hanya dapat dihapus jika tidak digunakan oleh data lain."/></div>
         </details>)}</div>}
     {!total&&<DashboardEmpty title="Tidak ada data yang cocok"/>}<PageNav page={page} total={total} limit={limit} href={n=>"/admin/master?"+new URLSearchParams({tab,q,page:String(n)})}/></section></div>;
 }

@@ -1,3 +1,4 @@
+import {MutationForm} from "@/components/mutation-form";
 import {SubmitButton} from "@/components/submit-button";
 type UserFormAction = (formData: FormData) => Promise<void>;
 type LevelOption = { id: string; name: string };
@@ -14,7 +15,7 @@ export function AdminUserForm({
   classes: ClassOption[];
   user?: { id: string; name: string; email: string; role: string; educationLevelId: string | null; classId: string | null };
 }) {
-  return <form className="form-grid" action={action}>
+  return <MutationForm className="form-grid" action={action}>
     {user && <input type="hidden" name="id" value={user.id} />}
     <div className="field"><label>Nama</label><input className="form-control" name="name" defaultValue={user?.name} autoComplete="name" required minLength={3} maxLength={120} /></div>
     <div className="field"><label>Email</label><input className="form-control" name="email" type="email" defaultValue={user?.email} autoComplete="email" required maxLength={255} /></div>
@@ -23,5 +24,5 @@ export function AdminUserForm({
     <div className="field"><label>Jenjang</label><select className="form-select" name="educationLevelId" defaultValue={user?.educationLevelId ?? ""}><option value="">Tidak ditentukan</option>{levels.map((level) => <option value={level.id} key={level.id}>{level.name}</option>)}</select></div>
     <div className="field"><label>Kelas</label><select className="form-select" name="classId" defaultValue={user?.classId ?? ""}><option value="">Tidak ditentukan</option>{classes.map((item) => <option value={item.id} key={item.id}>{item.educationLevel.name} · {item.name}</option>)}</select></div>
     <SubmitButton className="btn btn-primary w-fit" pendingText="Menyimpan…">{user ? "Simpan perubahan" : "Tambah pengguna"}</SubmitButton>
-  </form>;
+  </MutationForm>;
 }

@@ -1,3 +1,4 @@
+import {MutationForm} from "@/components/mutation-form";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {prisma} from "@/lib/prisma";
@@ -24,7 +25,7 @@ export async function AdminQuestionEditorPage({id,error}:{id?:string;error?:stri
   <Feedback error={error}/>
   <DashboardPanel title="Detail soal">
    {q?.reviewNote&&<p className="alert alert-warning">Catatan revisi: {q.reviewNote}</p>}
-   <form action={q?updateQuestionAction:createQuestionAction} className="space-y-5">
+   <MutationForm action={q?updateQuestionAction:createQuestionAction} className="space-y-5">
     {q&&<input type="hidden" name="id" value={q.id}/>}
     <div className="form-grid">
      <label className="field"><span>Kode unik</span><input className="form-control" name="code" defaultValue={q?.code} minLength={3} maxLength={64} required placeholder="MAT-001"/></label>
@@ -37,7 +38,7 @@ export async function AdminQuestionEditorPage({id,error}:{id?:string;error?:stri
      <div className="form-grid"><QuestionImageField initial={q?.imageUrl??""}/><QuestionAnswerFields initialType={q?.questionType} initialKey={q?.correctAnswer} initialOptions={q?.options.map(o=>({label:o.label,content:o.content}))}/><label className="field field-wide"><span>Pembahasan</span><textarea className="form-control" name="explanation" defaultValue={q?.explanation??""} required rows={4}/></label></div>
     </section>
     <section className="border-t pt-4"><label className="field max-w-sm"><span>Status publikasi</span><select name="status" className="form-select" defaultValue={q?.status??"DRAFT"}><option value="DRAFT">Draf</option><option value="REVIEW">Menunggu review</option><option value="PUBLISHED">Terbit</option></select><small className="text-slate-500">Hanya soal berstatus Terbit yang dapat digunakan siswa.</small></label><div className="mt-4 flex flex-wrap gap-2"><SubmitButton>Simpan soal</SubmitButton><Link href="/admin/soal" className="btn btn-outline-secondary">Batal</Link></div></section>
-   </form>
+   </MutationForm>
   </DashboardPanel>
  </div>;
 }

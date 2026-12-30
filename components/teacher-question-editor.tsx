@@ -1,4 +1,5 @@
 "use client";
+import {MutationForm} from "@/components/mutation-form";
 import { QuestionAnswerFields } from "@/components/question-answer-fields";
 import type { QuestionType } from "@/lib/question-types";
 import Link from "next/link";
@@ -18,7 +19,7 @@ export function TeacherQuestionEditor({master,initial}:{master:Master;initial:Qu
  const availableTopics=topics.filter(t=>t.subjectId===d.subjectId);
  function set(key:keyof QuestionDraft,value:string){setD(old=>({...old,[key]:value}));}
  function insert(value:string){const field=textRef.current;if(!field)return;const start=field.selectionStart,end=field.selectionEnd;set("content",d.content.slice(0,start)+value+d.content.slice(end));requestAnimationFrame(()=>{field.focus();field.setSelectionRange(start+value.length,start+value.length);});}
- return <form action={action} className="space-y-5">{d.id&&<><input type="hidden" name="id" value={d.id}/><input type="hidden" name="version" value={d.version}/></>}
+ return <MutationForm action={action} className="space-y-5">{d.id&&<><input type="hidden" name="id" value={d.id}/><input type="hidden" name="version" value={d.version}/></>}
  {d.reviewNote&&<p className="alert alert-warning">Catatan admin: {d.reviewNote}</p>}
  <section><h2 className="text-lg font-semibold mb-3">Identitas soal</h2><div className="grid gap-3 sm:grid-cols-2">
  <label><span className="form-label">Kode unik</span><input name="code" value={d.code} onChange={e=>set("code",e.target.value)} className="form-control" required minLength={3} maxLength={64} placeholder="MAT-001"/></label>
@@ -37,5 +38,5 @@ export function TeacherQuestionEditor({master,initial}:{master:Master;initial:Qu
  </section>
  <section className="border-t pt-4"><h2 className="text-lg font-semibold mb-3">Jawaban</h2><QuestionAnswerFields initialType={initial.questionType} initialKey={initial.correctAnswer} initialOptions={[{label:"A",content:initial.optionA},{label:"B",content:initial.optionB},{label:"C",content:initial.optionC},{label:"D",content:initial.optionD},{label:"E",content:initial.optionE}]}/><label className="block mt-3"><span className="form-label">Pembahasan</span><textarea rows={4} name="explanation" className="form-control" required value={d.explanation} minLength={3} maxLength={12000} onChange={e=>set("explanation",e.target.value)}/></label></section>
  <section className="border-t pt-4"><label className="block max-w-sm"><span className="form-label">Simpan sebagai</span><select className="form-select" name="status" value={d.status} onChange={e=>set("status",e.target.value)}><option value="DRAFT">Draf pribadi</option><option value="REVIEW">Ajukan ke admin</option></select></label>{state.error&&<p role="alert" className="alert alert-danger mt-3">{state.error} Jika memakai gambar baru, pilih kembali filenya.</p>}<div className="mt-4 flex flex-wrap gap-2"><SubmitButton>{d.status==="DRAFT"?"Simpan draf":"Ajukan untuk review"}</SubmitButton><Link className="btn btn-outline-secondary" href="/guru/soal">Batal</Link></div></section>
- </form>;
+ </MutationForm>;
 }

@@ -1,3 +1,4 @@
+import {MutationForm} from "@/components/mutation-form";
 import {SubmitButton} from "@/components/submit-button";
 import { AuthLayout } from "@/components/auth-layout";
 import { BrandLogo } from "@/components/brand-logo";
@@ -14,7 +15,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Buat akun siswa</h1>
       <p className="mt-3 text-sm leading-6 text-slate-500">Gratis untuk mulai menjelajahi bank soal dan latihan.</p>
       {error && <p className="alert alert-danger mt-4 text-sm" role="alert">{error}</p>}
-      <form className="mt-7 space-y-4" action={registerAction}>
+      <MutationForm className="mt-7 space-y-4" action={registerAction}>
         <div className="space-y-2">
           <label className="block text-sm font-medium text-slate-700" htmlFor="name">Nama lengkap</label>
           <input className="form-control" id="name" name="name" autoComplete="name" required />
@@ -36,7 +37,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
           <select className="form-select" id="classId" name="classId"><option value="">Pilih nanti</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.educationLevel.name} - {item.name}</option>)}</select>
         </div>
         <SubmitButton className="btn btn-primary btn-lg w-full" pendingText="Membuat akun…">Buat akun</SubmitButton>
-      </form>
+      </MutationForm>
       <p className="mt-6 text-center text-sm text-slate-500">Sudah punya akun? <Link className="font-semibold text-teal-700 hover:text-teal-800" href="/login">Masuk di sini</Link>.</p>
   </AuthLayout>;
 }
