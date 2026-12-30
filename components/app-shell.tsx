@@ -95,7 +95,7 @@ function WorkspaceLayout({user,pathname,tab,children}:{user:WorkspaceUser;pathna
           <strong>{pageLabel}</strong>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2"><Link className="btn btn-light workspace-notification" href="/notifikasi" aria-label={user.unread?user.unread+" notifikasi belum dibaca":"Notifikasi"} onClick={closeMobile}><i className="fa-regular fa-bell" aria-hidden="true"/>{user.unread>0&&<span className="workspace-notification-count">{user.unread>99?"99+":user.unread}</span>}</Link><AccountMenu key={routeKey} user={user} onNavigate={closeMobile}/></div>
+      <div className="flex shrink-0 items-center gap-2"><Link className="workspace-notification" href="/notifikasi" aria-label={user.unread?user.unread+" notifikasi belum dibaca":"Notifikasi"} onClick={closeMobile}><i className="fa-regular fa-bell" aria-hidden="true"/>{user.unread>0&&<span className="workspace-notification-count">{user.unread>99?"99+":user.unread}</span>}</Link><AccountMenu key={routeKey} user={user} onNavigate={closeMobile}/></div>
     </header>
     {mobileOpen&&<button type="button" aria-label="Tutup navigasi" className="workspace-mobile-backdrop" onClick={closeMobile}/>}
     <aside id={navId} className={`workspace-sidebar workspace-sidebar-modern ${mobileOpen?"is-open":""}`}>

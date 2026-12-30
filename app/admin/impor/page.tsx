@@ -1,10 +1,32 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { ImportQuestionForm } from "@/components/import-question-form";
-import Link from "next/link";
+import { QuestionImportTools, QuestionExportTools } from "@/components/question-import-tools";
+import { DashboardHeading } from "@/components/dashboard-ui";
 import { importQuestions } from "./actions";
+
 export default async function ImportPage({searchParams}:{searchParams:Promise<{error?:string;success?:string}>}){
- await requireAdmin();
- const [subjects,topics,p]=await Promise.all([prisma.subject.findMany({include:{educationLevel:true,class:true},orderBy:[{educationLevel:{sortOrder:"asc"}},{class:{sortOrder:"asc"}},{name:"asc"}]}),prisma.topic.findMany({include:{subject:true},orderBy:{name:"asc"}}),searchParams]);
- return <div className="mx-auto max-w-5xl px-5 py-9"><h1 className="text-3xl font-bold">Impor bank soal</h1><p className="mt-2 text-slate-500">Unggah workbook Excel atau CSV. Soal akan masuk status Review sebelum dipublikasikan.</p>{(p.error||p.success)&&<p role="status" className={`mt-5 rounded-lg p-4 ${p.error?"bg-rose-50 text-rose-700":"bg-emerald-50 text-emerald-700"}`}>{p.error??`${p.success} soal berhasil diimpor.`}</p>}<div className="mt-6 grid gap-6 md:grid-cols-[1fr_2fr]"><aside className="rounded-lg bg-teal-800 p-6 text-white"><h2 className="text-xl font-bold">1. Unduh template</h2><p className="mt-3 text-sm text-teal-100">Isi kode unik, pertanyaan, empat pilihan, kunci, pembahasan, kesulitan, semester dan kurikulum. Gunakan XLSX atau simpan sebagai CSV UTF-8 dengan pemisah koma.</p><a href="/api/admin/export?kind=template&format=xlsx" className="btn btn-light mt-6">Unduh Excel</a><a href="/api/admin/export?kind=template" className="btn btn-light mt-6">Unduh CSV</a><a href="/api/admin/export?kind=questions" className="mt-3 block text-center text-sm text-white underline">Export CSV</a><a href="/api/admin/export?kind=questions&format=xlsx" className="mt-3 block text-center text-sm text-white underline">Export Excel</a></aside><section className="admin-panel editor-panel"><h2 className="mb-5 text-xl font-bold">2. Unggah file</h2><ImportQuestionForm subjects={subjects.map(s=>({id:s.id,name:s.name,levelId:s.educationLevelId,levelName:s.educationLevel.name,classId:s.classId,className:s.class?.name??null}))} topics={topics.map(t=>({id:t.id,subjectId:t.subjectId,name:t.name}))} action={importQuestions} previewUrl="/api/admin/import-preview"/><Link href="/admin/soal" className="mt-4 block text-sm font-semibold text-teal-800">Buka manajemen soal →</Link></section></div></div>
+  await requireAdmin();
+  const [subjects,topics,p]=await Promise.all([
+    prisma.subject.findMany({include:{educationLevel:true,class:true},orderBy:[{educationLevel:{sortOrder:"asc"}},{class:{sortOrder:"asc"}},{name:"asc"}]}),
+    prisma.topic.findMany({select:{id:true,subjectId:true,name:true},orderBy:{name:"asc"}}),
+    searchParams
+  ]);
+
+  return <div className="dashboard-page question-import-page">
+    <DashboardHeading title="Impor bank soal" description="Tambahkan banyak soal sekaligus dari Excel atau CSV. Soal masuk antrean review sebelum diterbitkan." actions={
+      <Link href="/admin/soal" className="btn btn-outline-secondary btn-sm"><i className="fa-solid fa-arrow-left mr-2" aria-hidden="true"/>Manajemen soal</Link>
+    }/>
+    {p.error?<p role="alert" className="alert alert-danger">{p.error}</p>:p.success?<p role="status" className="alert alert-success">{p.success} soal berhasil diimpor.</p>:null}
+    <div className="question-import-grid question-import-grid-with-export">
+      <QuestionImportTools template={{excel:"/api/admin/export?kind=template&format=xlsx",csv:"/api/admin/export?kind=template"}}/>
+      <section className="dashboard-panel question-import-panel question-import-upload">
+        <h2>Unggah file soal</h2>
+        <p className="mt-2 mb-5 text-sm leading-relaxed text-slate-600">Satu unggahan untuk satu mata pelajaran dan topik.</p>
+        <ImportQuestionForm subjects={subjects.map(s=>({id:s.id,name:s.name,levelId:s.educationLevelId,levelName:s.educationLevel.name,classId:s.classId,className:s.class?.name??null}))} topics={topics} action={importQuestions} previewUrl="/api/admin/import-preview"/>
+      </section>
+      <QuestionExportTools links={{excel:"/api/admin/export?kind=questions&format=xlsx",csv:"/api/admin/export?kind=questions"}}/>
+    </div>
+  </div>;
 }
