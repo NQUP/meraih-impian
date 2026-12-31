@@ -4,7 +4,7 @@ import Link from "@/components/navigation-link";
 import Image from "next/image";
 import { BrandLogo } from "@/components/brand-logo";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { logoutAction } from "@/app/actions";
 import { MutationForm } from "@/components/mutation-form";
 import { SubmitButton } from "@/components/submit-button";
@@ -266,6 +266,15 @@ function AccountMenu({
   );
 }
 
+const mobileQuery = "(max-width: 1023px)";
+function subscribeMobile(onChange: () => void) {
+  const query = window.matchMedia(mobileQuery);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+const mobileSnapshot = () => window.matchMedia(mobileQuery).matches;
+const desktopSnapshot = () => false;
+
 function WorkspaceLayout({
   user,
   pathname,
@@ -305,18 +314,55 @@ function WorkspaceLayout({
     setExpanded({ route: routeKey, group: openGroup === label ? null : label });
   }
   const menuTrigger = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLElement>(null);
+  const closeTrigger = useRef<HTMLButtonElement>(null);
+  const isMobile = useSyncExternalStore(subscribeMobile, mobileSnapshot, desktopSnapshot);
   const [mobileRoute, setMobileRoute] = useState<string | null>(null);
-  const mobileOpen = mobileRoute === routeKey;
+  const mobileOpen = isMobile && mobileRoute === routeKey;
+  // Do not reopen a stale drawer when resizing back to a narrow viewport.
+  if (mobileRoute !== null && (!isMobile || mobileRoute !== routeKey))
+    setMobileRoute(null);
   useEffect(() => {
     if (!mobileOpen) return;
-    function escape(event: KeyboardEvent) {
+    const trigger = menuTrigger.current;
+    // The CSS visibility transition and inert update may settle after the first frame.
+    // Only move focus if it has not already reached an element inside the drawer.
+    function focusDrawer() {
+      if (!drawer.current?.contains(document.activeElement))
+        closeTrigger.current?.focus({ preventScroll: true });
+    }
+    const focusFrame = requestAnimationFrame(focusDrawer);
+    const focusTimer = window.setTimeout(focusDrawer, 300);
+    function keyboard(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        event.preventDefault();
         setMobileRoute(null);
-        menuTrigger.current?.focus();
+      }
+      if (event.key === "Tab" && drawer.current) {
+        const controls = Array.from(drawer.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex="0"]',
+        )).filter((el) => !el.closest("[inert]") && el.getClientRects().length > 0);
+        const first = controls[0], last = controls.at(-1);
+        if (!first || !last) return;
+        if (event.shiftKey && (document.activeElement === first || !drawer.current.contains(document.activeElement))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !drawer.current.contains(document.activeElement))) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     }
-    document.addEventListener("keydown", escape);
-    return () => document.removeEventListener("keydown", escape);
+    document.addEventListener("keydown", keyboard);
+    return () => {
+      cancelAnimationFrame(focusFrame);
+      clearTimeout(focusTimer);
+      document.removeEventListener("keydown", keyboard);
+      // React must remove inert from the headbar before returning focus.
+      requestAnimationFrame(() => {
+        if (mobileSnapshot() && trigger?.isConnected) trigger.focus({ preventScroll: true });
+      });
+    };
   }, [mobileOpen]);
   function closeMobile() {
     setMobileRoute(null);
@@ -332,13 +378,14 @@ function WorkspaceLayout({
       data-workspace-theme={theme}
       data-bs-theme={theme === "dark" ? "dark" : "light"}
     >
-      <header className="workspace-headbar">
+      <header className="workspace-headbar" inert={mobileOpen}>
         <div className="flex min-w-0 items-center gap-2">
           <button
             ref={menuTrigger}
             type="button"
             className="btn btn-outline-secondary btn-sm workspace-menu-toggle"
             aria-expanded={mobileOpen}
+            aria-haspopup="dialog"
             aria-controls={navId}
             aria-label={mobileOpen ? "Tutup menu" : "Buka menu"}
             onClick={() => setMobileRoute(mobileOpen ? null : routeKey)}
@@ -389,18 +436,31 @@ function WorkspaceLayout({
         aria-hidden={!mobileOpen}
         aria-label="Tutup navigasi"
         className={`workspace-mobile-backdrop ${mobileOpen ? "is-open" : ""}`}
-        onClick={() => {
-          closeMobile();
-          menuTrigger.current?.focus();
-        }}
+        onClick={closeMobile}
       />
       <aside
+        ref={drawer}
         id={navId}
+        role={mobileOpen ? "dialog" : undefined}
+        aria-modal={mobileOpen ? true : undefined}
+        aria-label={mobileOpen ? `Menu ${config.title.toLowerCase()}` : undefined}
+        inert={isMobile && !mobileOpen}
         className={`workspace-sidebar workspace-sidebar-modern ${mobileOpen ? "is-open" : ""}`}
       >
-        <Link href={config.home} className="workspace-desktop-brand">
-          <BrandLogo theme="dark" />
-        </Link>
+        <div className="workspace-sidebar-heading">
+          <Link href={config.home} className="workspace-desktop-brand" onNavigate={closeMobile}>
+            <BrandLogo theme="dark" />
+          </Link>
+          <button
+            ref={closeTrigger}
+            type="button"
+            className="btn btn-outline-light btn-sm workspace-drawer-close"
+            aria-label="Tutup menu"
+            onClick={closeMobile}
+          >
+            <i className="fa-solid fa-xmark" aria-hidden="true" />
+          </button>
+        </div>
         <div className="workspace-role-label">
           {user.role === "ADMIN"
             ? "Administrasi"
@@ -434,6 +494,7 @@ function WorkspaceLayout({
         </nav>
       </aside>
       <main
+        inert={mobileOpen}
         className={`workspace-main ${user.role === "ADMIN" ? "admin-main" : ""}`}
       >
         {children}
