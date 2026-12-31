@@ -57,7 +57,7 @@ export async function SiteFooter() {
         <div>
           <strong className="text-white">Meraih impian</strong>
           <ul className="mt-3 space-y-2 text-slate-300">
-            {[["Tentang Kami", "/tentang"], ["Pusat Bantuan", "/tentang#bantuan"], ["Hubungi Kami", "/tentang#kontak"]].map(([label, href]) => (
+            {[["Tentang Kami", "/tentang"], ["Pusat Bantuan", "/bantuan"], ["Hubungi Kami", "/tentang#kontak"]].map(([label, href]) => (
               <li key={href}><Link className="inline-block transition duration-200 hover:translate-x-1 hover:text-white" href={href}>{label}</Link></li>
             ))}
           </ul>

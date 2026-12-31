@@ -1,4 +1,6 @@
 "use client";
+import {QuestionDraftFrame} from "./question-draft-frame";
+import {draftKey} from "@/lib/question-draft";
 import {ActionErrorAlert} from "@/components/action-feedback";
 import {MutationForm} from "@/components/mutation-form";
 import { QuestionAnswerFields } from "@/components/question-answer-fields";
@@ -10,7 +12,10 @@ import {SubmitButton} from "@/components/submit-button";
 import {VisualMathEditor} from "@/components/visual-math-editor";
 type Master={levels:{id:string;name:string}[];classes:{id:string;name:string;educationLevelId:string}[];subjects:{id:string;name:string;educationLevelId:string;classId:string|null}[];topics:{id:string;name:string;subjectId:string}[]};
 export type QuestionDraft={id?:string;version?:string;reviewNote?:string|null;imageUrl?:string|null;code:string;educationLevelId:string;classId:string;subjectId:string;topicId:string;difficulty:string;semester:string;curriculum:string;content:string;optionA:string;optionB:string;optionC:string;optionD:string;optionE:string;questionType:QuestionType;correctAnswer:string;explanation:string;status:string};
-export function TeacherQuestionEditor({master,initial}:{master:Master;initial:QuestionDraft}){
+export function TeacherQuestionEditor({master,initial,userId}:{master:Master;initial:QuestionDraft;userId:string}){
+ return <QuestionDraftFrame storageKey={draftKey("TEACHER",userId,initial.id,initial.version)} render={values=><TeacherEditorForm master={master} initial={{...initial,...values,questionType:(["SINGLE_CHOICE","MULTIPLE_CHOICE","TRUE_FALSE","SHORT_ANSWER"].includes(values.questionType??"")?values.questionType:initial.questionType) as QuestionType}}/>}/>;
+}
+function TeacherEditorForm({master,initial}:{master:Master;initial:QuestionDraft}){
  const [state,action]=useActionState(saveTeacherQuestion,{error:""});
  const [d,setD]=useState(initial);const [remove,setRemove]=useState(false);
  const {levels,classes,subjects,topics}=master;

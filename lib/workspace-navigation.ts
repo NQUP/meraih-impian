@@ -20,7 +20,9 @@ export const workspace = {
       {label:"Laporan",icon:"fa-chart-column",children:[
         link("Aktivitas belajar","/admin/laporan","fa-chart-line"),
         link("Laporan soal","/admin/laporan-soal","fa-flag"),
+        link("Analisis soal","/admin/analisis","fa-chart-simple"),
         link("Audit aktivitas","/admin/audit","fa-clock-rotate-left"),
+        link("Bantuan pengguna","/admin/bantuan","fa-headset"),
       ]},
       {label:"Pengaturan",icon:"fa-gear",children:[
         link("Data master","/admin/master","fa-sliders",["/admin/tambah"]),
@@ -41,6 +43,7 @@ export const workspace = {
         link("Kelas bimbingan","/guru/kelas","fa-users"),
         link("Siswa bimbingan","/guru/siswa","fa-user-graduate"),
         link("Tugas siswa","/guru/tugas","fa-list-check"),
+        link("Analisis soal","/guru/analisis","fa-chart-simple"),
       ]},
     ],
   },
@@ -48,12 +51,14 @@ export const workspace = {
     title:"Siswa",home:"/dashboard",navigation:[
       link("Dashboard","/dashboard","fa-gauge-high"),
       link("Tugas saya","/tugas","fa-list-check"),
+      link("Agenda belajar","/agenda","fa-calendar-days"),
       link("Bank soal","/bank-soal","fa-book-open",["/jenjang","/kelas","/mata-pelajaran","/topik","/latihan"]),
       link("Materi","/materi","fa-book"),
       link("Tryout","/tryout","fa-stopwatch"),
       {label:"Aktivitas belajar",icon:"fa-chart-line",children:[
         link("Hasil latihan","/hasil","fa-square-poll-vertical"),
         link("Perkembangan","/perkembangan","fa-chart-simple"),
+        link("Remedial","/remedial","fa-rotate-left"),
         link("Favorit","/favorit","fa-heart"),
       ]},
     ],
@@ -67,7 +72,7 @@ export function isGroup(entry:NavEntry):entry is NavGroup {
 export const matchesRoute = (pathname:string,route:string) => pathname === route || pathname.startsWith(route+"/");
 
 export function workspaceRoute(role:WorkspaceRole,pathname:string) {
-  if (pathname === "/profil" || pathname === "/notifikasi") return true;
+  if (pathname === "/profil" || pathname === "/notifikasi" || pathname==="/bantuan") return true;
   if (role==="ADMIN") return matchesRoute(pathname,"/admin");
   if (role==="TEACHER") return matchesRoute(pathname,"/guru");
   return workspace.STUDENT.navigation.some(entry=>(isGroup(entry)?entry.children:[entry]).some(item=>[item.href,...(item.aliases??[])].some(route=>matchesRoute(pathname,route))));

@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireUser,tokenHash,createSession } from "@/lib/auth";
+import { requireUser,tokenHash,createSession,currentSessionHash } from "@/lib/auth";
 import { emailConfigured,issueAccountEmail } from "@/lib/account-email";
 import { allowRequest } from "@/lib/rate-limit";
 import {modalFailure,modalSuccess,type ModalResult} from "@/lib/modal-result";
@@ -103,4 +103,14 @@ export async function removeAvatar(){
  const user=await requireUser();
  await prisma.profileAvatar.deleteMany({where:{userId:user.id}});
  revalidatePath("/","layout");redirect("/profil?message=Foto+profil+dihapus");
+}
+
+
+export async function revokeSessions(form:FormData){
+ const user=await requireUser(),current=await currentSessionHash();
+ if(!current)redirect("/profil?error=Sesi+tidak+valid");
+ const target=String(form.get("session")??"");
+ if(target!=="others"&&!/^[a-f0-9]{64}$/.test(target))redirect("/profil?error=Sesi+tidak+valid");
+ await prisma.authSession.deleteMany({where:{userId:user.id,tokenHash:target==="others"?{not:current}:{equals:target,not:current}}});
+ revalidatePath("/profil");redirect("/profil?message=Sesi+lain+berhasil+dikeluarkan");
 }

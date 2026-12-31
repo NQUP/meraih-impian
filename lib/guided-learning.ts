@@ -17,5 +17,5 @@ export const taskLabels:Record<TaskState,{label:string;style:string}> = {
  pending:{label:"Belum dikerjakan",style:"bg-amber-50 text-amber-800"},
 };
 export function safeNotificationPath(path:string){
- return /^\/(?:tugas\/[a-f0-9-]{36}|guru\/soal(?:\?edit=[a-f0-9-]{36})?|guru\/materi(?:\?edit=[a-f0-9-]{36})?|guru\/tugas\/[a-f0-9-]{36}|admin\/review|admin\/materi|notifikasi|tentang#bantuan)$/.test(path)?path:"/notifikasi";
+ return /^\/(?:tugas\/[a-f0-9-]{36}|guru\/soal(?:\?edit=[a-f0-9-]{36})?|guru\/materi(?:\?edit=[a-f0-9-]{36})?|guru\/tugas\/[a-f0-9-]{36}|admin\/review|admin\/materi|notifikasi|bantuan|tentang#bantuan)$/.test(path)?path:"/notifikasi";
 }

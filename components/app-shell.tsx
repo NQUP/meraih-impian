@@ -210,7 +210,7 @@ function AccountMenu({
         <Link className="dropdown-item" href="/" onClick={close}>
           <i className="fa-solid fa-globe" aria-hidden="true" /> Lihat website
         </Link>
-        <Link className="dropdown-item" href="/tentang#bantuan" onClick={close}>
+        <Link className="dropdown-item" href="/bantuan" onClick={close}>
           <i className="fa-regular fa-circle-question" aria-hidden="true" />{" "}
           Pusat bantuan
         </Link>

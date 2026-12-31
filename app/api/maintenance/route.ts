@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import {sendTaskReminders} from "@/lib/task-reminders";
 import { finishAttempt } from "@/lib/attempts";
 export async function POST(req:Request){
  const secret=process.env.CRON_SECRET;const provided=req.headers.get("authorization")??"";
@@ -10,5 +11,6 @@ export async function POST(req:Request){
  const expired=await prisma.quizAttempt.findMany({where:{status:"IN_PROGRESS",expiresAt:{lte:now}},select:{id:true,userId:true},take:100,orderBy:{expiresAt:"asc"}});
  for(const a of expired)await finishAttempt(a.userId,a.id,[]);
  const result=await prisma.$transaction([prisma.authSession.deleteMany({where:{expiresAt:{lt:now}}}),prisma.rateLimit.deleteMany({where:{expiresAt:{lt:now}}}),prisma.accountToken.deleteMany({where:{expiresAt:{lt:now}}})]);
- return Response.json({processed:expired.length,sessions:result[0].count,limits:result[1].count,tokens:result[2].count});
+ const reminders=await prisma.$transaction(tx=>sendTaskReminders(tx,now));
+ return Response.json({reminders,processed:expired.length,sessions:result[0].count,limits:result[1].count,tokens:result[2].count});
 }

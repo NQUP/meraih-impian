@@ -49,7 +49,7 @@ export async function saveTeacherQuestion(_state:{error:string},form:FormData):P
  });
  }catch(e){if(e instanceof Prisma.PrismaClientKnownRequestError&&e.code==="P2002")return {error:"Kode otomatis berbenturan. Coba simpan kembali."};if(e instanceof Error&&(e.message===curriculumError||e.message.startsWith("Lepaskan soal")))return {error:e.message};throw e;}
  if(!saved)return {error:"Data terkait atau versi soal berubah. Periksa jenjang/kelas/pelajaran atau muat ulang sebelum menyimpan."};
- revalidatePath("/guru");revalidatePath("/bank-soal");revalidatePath("/tryout");revalidatePath("/admin");revalidatePath("/latihan/acak");redirect("/guru/soal?message="+encodeURIComponent(data.status==="PUBLISHED"?"Soal berhasil disimpan dan diterbitkan.":"Draf soal disimpan."));
+ revalidatePath("/guru");revalidatePath("/bank-soal");revalidatePath("/tryout");revalidatePath("/admin");revalidatePath("/latihan/acak");redirect("/guru/soal?"+(!data.id?"draftSaved=1&":"")+"message="+encodeURIComponent(data.status==="PUBLISHED"?"Soal berhasil disimpan dan diterbitkan.":"Draf soal disimpan."));
 }
 
 

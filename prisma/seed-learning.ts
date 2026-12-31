@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
+import {expandedLessons} from "./content/expanded-learning";
 import { starterLessons } from "./content/starter-learning";
 const prisma = new PrismaClient();
 const labels=["A","B","C","D"];
@@ -7,7 +8,9 @@ const definitions={SD:{description:"Sekolah Dasar",sortOrder:1},SMP:{description
 
 async function main(){
   let materials=0,questions=0;
-  for(const lesson of starterLessons){
+  const expanded=process.argv.includes("--expanded");
+  if(expanded&&process.env.SEED_REVIEW_BANK!=="true")throw new Error("Set SEED_REVIEW_BANK=true untuk seed perluasan draf.");
+  for(const lesson of expanded?expandedLessons:starterLessons){
     const definition=definitions[lesson.level];
     const level=await prisma.educationLevel.upsert({where:{name:lesson.level},update:{},create:{name:lesson.level,...definition}});
     const cls=await prisma.class.upsert({where:{educationLevelId_name:{educationLevelId:level.id,name:"Kelas "+lesson.grade}},update:{},create:{educationLevelId:level.id,name:"Kelas "+lesson.grade,sortOrder:lesson.grade}});
@@ -30,6 +33,6 @@ async function main(){
       }
     });
   }
-  console.log(materials+" materi dan "+questions+" soal baru ditambahkan sebagai REVIEW. Periksa penempatan kelas, kebenaran dan kelengkapan sebelum terbit.");
+  console.log(materials+" materi dan "+questions+" soal baru ditambahkan sebagai draf (materi REVIEW). Periksa penempatan kelas, kebenaran dan kelengkapan sebelum terbit.");
 }
 main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>prisma.$disconnect());

@@ -2,7 +2,7 @@ name: Verify Meraih Impian
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [master, main, feat/platform-upgrade-ui-ux]
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -36,9 +36,15 @@ jobs:
       - run: npm run seed:mixed
         env:
           SEED_REVIEW_BANK: "true"
+      - run: npm run seed:expanded
+        env:
+          SEED_REVIEW_BANK: "true"
+      - run: npm run seed:expanded
+        env:
+          SEED_REVIEW_BANK: "true"
       - run: npm run typecheck
       - run: npm test
-      - run: node --import tsx --test tests/guided-learning.integration.ts tests/question-bulk.integration.ts
+      - run: node --import tsx --test --test-concurrency=1 tests/*.integration.ts
         env:
           RUN_DB_INTEGRATION: "1"
       - run: npm run lint

@@ -1,17 +1,20 @@
 import {FormModal} from "@/components/form-modal";
 import {ConfirmSubmit} from "@/components/confirm-submit";
 import {MutationForm} from "@/components/mutation-form";
-import { requireUser } from "@/lib/auth";
+import { requireUser,currentSessionHash } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import Image from "next/image";
 import { SubmitButton } from "@/components/submit-button";
-import { updateProfile,changePassword,sendVerification,updateAvatar,removeAvatar } from "@/app/account-actions";
+import { updateProfile,changePassword,sendVerification,updateAvatar,removeAvatar,revokeSessions } from "@/app/account-actions";
 import { emailConfigured } from "@/lib/account-email";
+import {dateWib} from "@/lib/guided-learning";
 import { DashboardHeading,DashboardPanel } from "@/components/dashboard-ui";
 
 export default async function Profile({searchParams}:{searchParams:Promise<{message?:string;error?:string}>}){
   const session=await requireUser();
   const student=session.role==="STUDENT";
+  const current=await currentSessionHash();
+  const sessions=await prisma.authSession.findMany({where:{userId:session.id,expiresAt:{gt:new Date()}},select:{tokenHash:true,createdAt:true,expiresAt:true,deviceLabel:true},orderBy:{createdAt:"desc"},take:100});
   const [user,levels,classes,p]=await Promise.all([
     prisma.user.findUniqueOrThrow({where:{id:session.id}}),
     student?prisma.educationLevel.findMany({orderBy:{sortOrder:"asc"}}):[],
@@ -46,6 +49,6 @@ export default async function Profile({searchParams}:{searchParams:Promise<{mess
           <div className="field field-wide"><label htmlFor="password">Kata sandi baru</label><input className="form-control" id="password" name="password" type="password" minLength={8} maxLength={72} autoComplete="new-password" required/></div>
           </div></FormModal><p className="mt-4 text-xs text-slate-500">Perubahan kata sandi mengeluarkan semua sesi lama.</p>
       </DashboardPanel>
-    </div>
+    </div><DashboardPanel title="Sesi login aktif" description="Kelola sesi perangkat yang masih terhubung. Perangkat lama mungkin belum memiliki informasi browser." className="mt-4" action={sessions.some(s=>s.tokenHash!==current)&&<ConfirmSubmit action={revokeSessions} fields={{session:"others"}} label="Keluarkan semua sesi lain" title="Keluarkan sesi lain?" description="Perangkat lain harus masuk kembali. Sesi ini tetap aktif."/>}><div className="dashboard-list">{sessions.map(s=><div key={s.tokenHash} className="dashboard-list-row flex-wrap"><div><strong>{s.deviceLabel??"Perangkat tidak diketahui"}</strong><p className="text-xs text-slate-500">Masuk: {dateWib(s.createdAt)} · Berakhir: {dateWib(s.expiresAt)}</p></div>{s.tokenHash===current?<span className="badge text-bg-success">Sesi ini</span>:<ConfirmSubmit action={revokeSessions} fields={{session:s.tokenHash}} title="Keluarkan sesi ini?" description="Perangkat tersebut harus masuk kembali." label="Keluarkan"/>}</div>)}</div></DashboardPanel>
   </div>;
 }

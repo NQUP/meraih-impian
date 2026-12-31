@@ -1,0 +1,18 @@
+import Link from "next/link";
+import {redirect} from "next/navigation";
+import {requireUser} from "@/lib/auth";
+import {prisma} from "@/lib/prisma";
+import {wibMonth,formatWibDate} from "@/lib/tryout";
+import {DashboardHeading,DashboardPanel,DashboardEmpty} from "@/components/dashboard-ui";
+import {dateWib,taskState,taskLabels} from "@/lib/guided-learning";
+export default async function Agenda({searchParams}:{searchParams:Promise<{month?:string}>}){
+ const user=await requireUser();if(user.role!=="STUDENT")redirect("/dashboard");
+ const now=new Date(),calendar=wibMonth((await searchParams).month,now);
+ const dates={gte:calendar.start,lt:calendar.end};
+ const [tasks,profile]=await Promise.all([prisma.taskRecipient.findMany({where:{studentId:user.id,assignment:{teacher:{disabledAt:null,role:"TEACHER"}},task:{cancelledAt:null,dueAt:dates}},select:{task:{select:{id:true,title:true,dueAt:true,cancelledAt:true,attempts:{where:{userId:user.id},select:{status:true}}}}},orderBy:{task:{dueAt:"asc"}}}),prisma.user.findUniqueOrThrow({where:{id:user.id},select:{educationLevelId:true,classId:true}})]);
+ const quizzes=await prisma.quiz.findMany({where:{status:"PUBLISHED",type:"TRYOUT",quizQuestions:{some:{},none:{question:{status:{not:"PUBLISHED"}}}},OR:[{startsAt:dates},{endsAt:dates}],subject:{...(profile.educationLevelId?{educationLevelId:profile.educationLevelId}:{}),...(profile.classId?{OR:[{classId:profile.classId},{classId:null}]}:{})}},select:{id:true,title:true,slug:true,startsAt:true,endsAt:true}});
+ const events=[...tasks.map(({task:t})=>({id:t.id,date:t.dueAt,title:t.title,label:"Tenggat tugas · "+taskLabels[taskState(t,t.attempts[0],now)].label,href:"/tugas/"+t.id})),...quizzes.flatMap(q=>[{date:q.startsAt,label:"Tryout dimulai"},{date:q.endsAt,label:"Tryout berakhir"}].flatMap(e=>e.date&&e.date>=calendar.start&&e.date<calendar.end?[{id:q.id+e.label,date:e.date,title:q.title,label:e.label,href:"/latihan/"+q.slug}]:[]))].sort((a,b)=>a.date.getTime()-b.date.getTime());
+ const grouped=new Map<string,typeof events>();for(const e of events){const date=formatWibDate(e.date).slice(0,10),rows=grouped.get(date)??[];rows.push(e);grouped.set(date,rows);}
+ const label=calendar.start.toLocaleDateString("id-ID",{month:"long",year:"numeric",timeZone:"Asia/Jakarta"});
+ return <div className="dashboard-page"><DashboardHeading title="Agenda belajar" description="Jadwal tugas dan tryout sesuai jenjang/kelas profilmu, dalam WIB."/><DashboardPanel title={label} action={<div className="flex flex-wrap gap-2"><Link className="btn btn-outline-secondary btn-sm" href={"/agenda?month="+calendar.previous} aria-label="Bulan sebelumnya"><i className="fa-solid fa-chevron-left"/></Link><Link className="btn btn-outline-primary btn-sm" href="/agenda">Bulan ini</Link><Link className="btn btn-outline-secondary btn-sm" href={"/agenda?month="+calendar.next} aria-label="Bulan berikutnya"><i className="fa-solid fa-chevron-right"/></Link></div>}>{grouped.size?[...grouped].map(([date,items])=><section className="mb-4" key={date}><h3 className="text-sm font-semibold border-b pb-2">{new Date(date+"T00:00:00+07:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",timeZone:"Asia/Jakarta"})}</h3>{items.map(e=><Link key={e.id} href={e.href} className="dashboard-list-row"><div><strong>{e.title}</strong><p className="text-xs text-slate-500">{e.label} · {dateWib(e.date)}</p></div><i className="fa-solid fa-chevron-right" aria-hidden="true"/></Link>)}</section>):<DashboardEmpty title="Tidak ada agenda bulan ini" action={<Link className="btn btn-outline-primary btn-sm" href="/bank-soal">Latihan mandiri</Link>}/>}</DashboardPanel></div>;
+}

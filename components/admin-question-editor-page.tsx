@@ -1,18 +1,15 @@
-import {MutationForm} from "@/components/mutation-form";
-import Link from "next/link";
+import {duplicateQuestion} from "@/app/duplicate-actions";
+import {AdminQuestionForm} from "./admin-question-form";
+import {requireAdmin} from "@/lib/auth";
 import {notFound} from "next/navigation";
 import {prisma} from "@/lib/prisma";
-import {createQuestionAction,updateQuestionAction,deleteResourceAction} from "@/app/actions";
-import {QuestionAnswerFields} from "./question-answer-fields";
-import {VisualMathEditor} from "./visual-math-editor";
-import {QuestionImageField} from "./question-image-field";
+import {deleteResourceAction} from "@/app/actions";
 import {DashboardHeading,DashboardPanel} from "./dashboard-ui";
 import {BackLink,Feedback} from "./workspace-controls";
-import {AdminQuestionMetadata} from "./admin-question-metadata";
 import {ConfirmSubmit} from "./confirm-submit";
-import {SubmitButton} from "./submit-button";
 
 export async function AdminQuestionEditorPage({id,error}:{id?:string;error?:string}){
+ const admin=await requireAdmin();
  const [q,levels,classes,subjects,topics]=await Promise.all([
   id?prisma.question.findUnique({where:{id},include:{options:{orderBy:{sortOrder:"asc"}}}}):null,
   prisma.educationLevel.findMany({select:{id:true,name:true},orderBy:{sortOrder:"asc"}}),
@@ -21,25 +18,13 @@ export async function AdminQuestionEditorPage({id,error}:{id?:string;error?:stri
   prisma.topic.findMany({select:{id:true,name:true,subjectId:true},orderBy:{name:"asc"}})
  ]);
  if(id&&!q)notFound();
+ const option=(label:string)=>q?.options.find(o=>o.label===label)?.content??"";
  return <div className="dashboard-page max-w-4xl"><BackLink href="/admin/soal">Bank soal</BackLink>
-  <DashboardHeading title={q?"Edit soal":"Tulis soal baru"} description={q?q.code:"Tentukan pelajaran, isi pertanyaan dan jawaban."} actions={q&&<ConfirmSubmit action={deleteResourceAction} fields={{resource:"question",id:q.id}} title="Hapus soal?" label="Hapus soal" description="Soal akan dihapus permanen jika belum digunakan oleh data lain."/>}/>
+  <DashboardHeading title={q?"Edit soal":"Tulis soal baru"} description={q?q.code:"Tentukan pelajaran, isi pertanyaan dan jawaban."} actions={q&&<><ConfirmSubmit action={duplicateQuestion} fields={{id:q.id}} label="Duplikat" title="Salin soal?" description="Salinan baru menjadi draf dengan kode otomatis." className="btn btn-outline-primary btn-sm"/><ConfirmSubmit action={deleteResourceAction} fields={{resource:"question",id:q.id}} title="Hapus soal?" label="Hapus soal" description="Soal akan dihapus permanen jika belum digunakan oleh data lain."/></>}/>
   <Feedback error={error}/>
   <DashboardPanel title="Detail soal">
    {q?.reviewNote&&<p className="alert alert-warning">Catatan revisi: {q.reviewNote}</p>}
-   <MutationForm key={q?.id??"new"} action={q?updateQuestionAction:createQuestionAction} className="space-y-5">
-    {q&&<input type="hidden" name="id" value={q.id}/>}
-    <div className="form-grid">
-     {q&&<div className="field"><span>Kode soal</span><strong>{q.code}</strong></div>}
-     <label className="field"><span>Kesulitan</span><select name="difficulty" className="form-select" defaultValue={q?.difficulty??1}><option value="1">Mudah</option><option value="2">Sedang</option><option value="3">Sulit</option></select></label>
-     <AdminQuestionMetadata levels={levels} classes={classes} subjects={subjects} topics={topics} initial={q??undefined}/>
-     <label className="field"><span>Semester</span><select className="form-select" name="semester" defaultValue={q?.semester??""}><option value="">Umum</option><option>1</option><option>2</option></select></label>
-     <label className="field"><span>Kurikulum (opsional)</span><input name="curriculum" className="form-control" defaultValue={q?.curriculum??""} maxLength={80}/></label>
-    </div>
-    <section className="border-t pt-4"><h3 className="mb-3 font-semibold">Pertanyaan dan jawaban</h3><div className="mb-3"><VisualMathEditor name="content" label="Isi pertanyaan" initialValue={q?.content} required minLength={10} maxLength={10000}/></div>
-     <div className="form-grid"><QuestionImageField initial={q?.imageUrl??""}/><QuestionAnswerFields initialType={q?.questionType} initialKey={q?.correctAnswer} initialOptions={q?.options.map(o=>({label:o.label,content:o.content}))}/><div className="field-wide"><VisualMathEditor name="explanation" label="Pembahasan" initialValue={q?.explanation??""} required minLength={3}/></div></div>
-    </section>
-    <section className="border-t pt-4"><label className="field max-w-sm"><span>Status publikasi</span><select name="status" className="form-select" defaultValue={q?.status??"DRAFT"}><option value="DRAFT">Draf</option><option value="PUBLISHED">Terbit</option></select><small className="text-slate-500">Hanya soal berstatus Terbit yang dapat digunakan siswa.</small></label></section><div className="mi-form-actions"><SubmitButton>Simpan soal</SubmitButton><Link href="/admin/soal" className="btn btn-outline-secondary">Batal</Link></div>
-   </MutationForm>
+   <AdminQuestionForm userId={admin.id} master={{levels,classes,subjects,topics}} initial={{id:q?.id,version:q?.updatedAt.toISOString(),code:q?.code??"",imageUrl:q?.imageUrl,educationLevelId:q?.educationLevelId??"",classId:q?.classId??"",subjectId:q?.subjectId??"",topicId:q?.topicId??"",difficulty:String(q?.difficulty??1),semester:q?.semester?String(q.semester):"",curriculum:q?.curriculum??"",content:q?.content??"",optionA:option("A"),optionB:option("B"),optionC:option("C"),optionD:option("D"),optionE:option("E"),questionType:q?.questionType??"SINGLE_CHOICE",correctAnswer:q?.correctAnswer??"A",explanation:q?.explanation??"",status:q?.status==="PUBLISHED"?"PUBLISHED":"DRAFT"}}/>
   </DashboardPanel>
  </div>;
 }

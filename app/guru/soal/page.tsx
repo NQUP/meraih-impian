@@ -1,3 +1,5 @@
+import {ClearQuestionDraft} from "@/components/question-draft-frame";
+import {draftKey} from "@/lib/question-draft";
 import {getCurriculumScope,curriculumContentWhere,permitsSubject} from "@/lib/teacher-curriculum";
 import {SubmitButton} from "@/components/submit-button";
 import {FilterForm} from "@/components/filter-form";
@@ -13,7 +15,7 @@ import {DashboardHeading,DashboardEmpty} from "@/components/dashboard-ui";
 import {Feedback,PageNav} from "@/components/workspace-controls";
 import {pageNumber} from "@/lib/guided-learning";
 const statuses={DRAFT:{label:"Draf",style:"bg-slate-100 text-slate-700"},REVIEW:{label:"Draf lama",style:"bg-amber-50 text-amber-800"},PUBLISHED:{label:"Terbit",style:"bg-emerald-50 text-emerald-800"}} as const;
-export default async function TeacherQuestions({searchParams}:{searchParams:Promise<{message?:string;error?:string;edit?:string;q?:string;status?:string;page?:string;subject?:string}>}){
+export default async function TeacherQuestions({searchParams}:{searchParams:Promise<{draftSaved?:string;message?:string;error?:string;edit?:string;q?:string;status?:string;page?:string;subject?:string}>}){
  const user=await requireUser();if(user.role!=="TEACHER")redirect("/dashboard");
  const p=await searchParams;if(z.string().uuid().safeParse(p.edit).success)redirect("/guru/soal/"+p.edit);
  const filter=bulkFilterFromParams(p),{q,subject}=filter,requested=pageNumber(p.page),limit=20,status=z.enum(["DRAFT","REVIEW","PUBLISHED"]).safeParse(filter.status);
@@ -25,7 +27,7 @@ export default async function TeacherQuestions({searchParams}:{searchParams:Prom
  const stats=questions.length?await prisma.quizAnswer.groupBy({by:["questionId","isCorrect"],where:{questionId:{in:questions.map(q=>q.id)},attempt:{status:"COMPLETED",OR:[{ranked:false},{quiz:{endsAt:null}},{quiz:{endsAt:{lte:new Date()}}}]}},_count:{_all:true}}):[];
  const usage=new Map<string,{total:number;correct:number}>();
  for(const row of stats){const v=usage.get(row.questionId)??{total:0,correct:0};v.total+=row._count._all;if(row.isCorrect)v.correct+=row._count._all;usage.set(row.questionId,v);}
- return <div className="dashboard-page"><DashboardHeading title="Manajemen soal" description="Kelola soal buatanmu dan pantau persentase jawaban benar." actions={<><Link className="btn btn-outline-primary btn-sm" href="/guru/impor">Impor Excel</Link><Link className="btn btn-primary btn-sm" href="/guru/soal/baru">+ Soal baru</Link></>}/><Feedback message={p.message} error={p.error}/>
+ return <div className="dashboard-page">{p.draftSaved==="1"&&<ClearQuestionDraft storageKey={draftKey("TEACHER",user.id)}/>} <DashboardHeading title="Manajemen soal" description="Kelola soal buatanmu dan pantau persentase jawaban benar." actions={<><Link className="btn btn-outline-primary btn-sm" href="/guru/impor">Impor Excel</Link><Link className="btn btn-primary btn-sm" href="/guru/soal/baru">+ Soal baru</Link></>}/><Feedback message={p.message} error={p.error}/>
  <section className="dashboard-panel">
  <FilterForm action="" className="workspace-filter"><label className="workspace-filter-search"><span className="form-label">Cari soal</span><input className="form-control" name="q" defaultValue={q} placeholder="Cari kode atau isi soal" aria-label="Cari soal"/></label><label><span className="form-label">Status</span><select className="form-select" name="status" aria-label="Filter status" defaultValue={status.success?status.data:""}><option value="">Semua status</option>{Object.entries(statuses).map(([v,s])=><option key={v} value={v}>{s.label}</option>)}</select></label><label><span className="form-label">Mata pelajaran</span><select className="form-select" name="subject" aria-label="Filter pelajaran" defaultValue={subject??""}><option value="">Semua pelajaran</option>{subjects.map(s=><option key={s.id} value={s.id}>{s.educationLevel.name} · {s.class?.name??"Umum"} · {s.name}</option>)}</select></label><div className="workspace-filter-actions"><SubmitButton className="btn btn-primary" pendingText="Memuat hasil…">Filter</SubmitButton>{(q||status.success||subject)&&<Link href="/guru/soal" className="btn btn-outline-secondary">Reset</Link>}</div></FilterForm>
  <QuestionBulkSelection key={JSON.stringify([filter,page])} scope="teacher" filter={filter} rows={questions.filter(x=>x.status==="DRAFT"&&permitsSubject(scope,x.subjectId)).map(x=>[x.id,x.updatedAt.toISOString()])} total={eligible}>

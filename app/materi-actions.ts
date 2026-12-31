@@ -33,7 +33,8 @@ export async function saveMaterial(form: FormData) {
   const { id, topicId, title, summary, content, example, status, reviewNote } = parsed.data;
   const topic = await prisma.topic.findUnique({ where: { id: topicId }, select: { id: true,subjectId:true } });
   if (!topic) return fail("Topik tidak ditemukan.");
-  const nextStatus = teacher ? "REVIEW" : status;
+  const nextStatus = status;
+  if(teacher&&status==="REVIEW")return fail("Pilih draf atau terbitkan materi.");
   const data = { topicId, title, summary, content, example, status: nextStatus, reviewNote: nextStatus === "DRAFT" && !teacher ? reviewNote || null : null } as const;
   let saved: string | null;
   try {
@@ -43,17 +44,17 @@ export async function saveMaterial(form: FormData) {
       if (id) {
         await tx.$queryRaw`SELECT id FROM learning_materials WHERE id=${id}::uuid FOR UPDATE`;
         const previous = await tx.learningMaterial.findUnique({ where: { id },include:{topic:{select:{subjectId:true}}} });
-        if (!previous || (teacher && (previous.authorId !== user.id || previous.status === "PUBLISHED" || !permitsSubject(scope,previous.topic.subjectId)))) return null;
+        if (!previous || (teacher && (previous.authorId !== user.id || !permitsSubject(scope,previous.topic.subjectId)))) return null;
         const material = await tx.learningMaterial.update({ where: { id }, data });
         if(!teacher&&previous.authorId&&previous.status!==nextStatus&&(nextStatus==="PUBLISHED"||nextStatus==="DRAFT")){
           const author=await tx.user.findFirst({where:{id:previous.authorId,role:"TEACHER",disabledAt:null},select:{id:true}});
           if(author)await tx.notification.create({data:{userId:author.id,title:nextStatus==="PUBLISHED"?"Materi diterbitkan":"Materi perlu revisi",body:(nextStatus==="PUBLISHED"?title:reviewNote||title).slice(0,500),href:"/guru/materi?edit="+id}});
         }
-        if(teacher)await notifyAdmins(tx,"Materi menunggu review",title+" · "+user.name,"/admin/materi");
+        if(teacher&&nextStatus==="PUBLISHED"&&previous.status!=="PUBLISHED")await notifyAdmins(tx,"Materi baru diterbitkan",title+" · "+user.name,"/admin/materi");
         return material.id;
       }
       const material = await tx.learningMaterial.create({ data: { ...data, authorId: user.id } });
-      if(teacher)await notifyAdmins(tx,"Materi menunggu review",title+" · "+user.name,"/admin/materi");
+      if(teacher&&nextStatus==="PUBLISHED")await notifyAdmins(tx,"Materi baru diterbitkan",title+" · "+user.name,"/admin/materi");
       return material.id;
     });
   } catch (error) {
@@ -65,7 +66,7 @@ export async function saveMaterial(form: FormData) {
   await audit(user.id, "MATERIAL_SAVE", saved);
   revalidatePath("/materi");
   revalidatePath("/materi/" + saved);
-  redirect(path + "?edit=" + saved + "&message=" + encodeURIComponent(teacher ? "Materi dikirim untuk review." : "Materi berhasil disimpan."));
+  redirect(path + "?edit=" + saved + "&message=" + encodeURIComponent(nextStatus==="PUBLISHED"?"Materi berhasil diterbitkan.":"Materi berhasil disimpan."));
 }
 
 export async function toggleMaterialProgress(form:FormData){

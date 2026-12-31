@@ -1,5 +1,6 @@
 "use server";
 
+import {deleteUnusedMaster,MasterInUse} from "@/lib/master-delete";
 import {nextQuestionCode} from "@/lib/question-code";
 import {getCurriculumScope,permitsSubject,curriculumError,readCurriculumSelection} from "@/lib/teacher-curriculum";
 import { questionKey, questionOptions } from "@/lib/question-types";
@@ -138,7 +139,7 @@ export async function createQuestionAction(formData: FormData) {
   await audit(admin.id,"QUESTION_CREATE",created.id);
   revalidatePath("/admin");
   revalidatePath("/bank-soal");
-  redirect(`/admin/soal?message=${encodeURIComponent("Soal berhasil ditambahkan.")}`);
+  redirect(`/admin/soal?draftSaved=1&message=${encodeURIComponent("Soal berhasil ditambahkan.")}`);
 }
 
 
@@ -176,8 +177,8 @@ export async function updateQuestionAction(formData: FormData) {
   }
   await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM questions WHERE id=${questionId}::uuid FOR UPDATE`;
-    const previous=await tx.question.findUnique({where:{id:questionId},select:{createdById:true,status:true,code:true}});
-    if (!previous) fail("Soal tidak dapat diubah.");
+    const previous=await tx.question.findUnique({where:{id:questionId},select:{createdById:true,status:true,code:true,updatedAt:true}});
+    if (!previous || formData.get("version")!==previous.updatedAt.toISOString()) fail("Soal sudah berubah. Muat ulang sebelum menyimpan.");
     if(await tx.quizQuestion.count({where:{questionId,quiz:{OR:[{subjectId:{not:input.subjectId}},{topicId:{not:null},NOT:{topicId:input.topicId||null}}]}}}))fail("Lepaskan soal dari paket sebelum mengubah mata pelajaran atau topiknya.");
     await tx.question.update({ where: { id: questionId }, data: { imageUrl:input.imageUrl || null, curriculum:input.curriculum || null, semester:input.semester ? Number(input.semester):null, content: input.content, subjectId: input.subjectId, topicId: input.topicId || null, educationLevelId: input.educationLevelId, classId: input.classId || null, questionType:input.questionType, correctAnswer: questionKey(input), explanation: input.explanation, difficulty: input.difficulty, status: input.status==="REVIEW"?"DRAFT":input.status as QuestionStatus, reviewNote: input.status==="PUBLISHED" ? null : undefined } });
     await tx.questionOption.deleteMany({ where: { questionId } });
@@ -197,18 +198,16 @@ export async function deleteResourceAction(formData: FormData) {
   const path=parsed.data.resource==="question"?"/admin/soal":parsed.data.resource==="quiz"?"/admin/paket":"/admin/master?"+new URLSearchParams({tab:parsed.data.resource,q:cleanQuery(formData.get("q")),page:String(pageNumber(formData.get("page")))});
   const back=(message:string,error=false):never=>redirect(path+(path.includes("?")?"&":"?")+(error?"error":"message")+"="+encodeURIComponent(message));
   try {
-    switch (parsed.data.resource) {
-      case "level": await prisma.educationLevel.delete({ where: { id: parsed.data.id } }); break;
-      case "class": await prisma.class.delete({ where: { id: parsed.data.id } }); break;
-      case "subject": await prisma.subject.delete({ where: { id: parsed.data.id } }); break;
-      case "topic": await prisma.topic.delete({ where: { id: parsed.data.id } }); break;
-      case "question": await prisma.question.delete({ where: { id: parsed.data.id } }); break;
-      case "quiz": await prisma.quiz.delete({ where: { id: parsed.data.id, generatedPractice:false } }); break;
-    }
-  } catch {
-    back("Data tidak dapat dihapus karena masih digunakan oleh data lain.",true);
+    const {resource,id}=parsed.data;
+    await prisma.$transaction(async tx=>{
+      if(resource==="question")await tx.question.delete({where:{id}});
+      else if(resource==="quiz")await tx.quiz.delete({where:{id,generatedPractice:false}});
+      else await deleteUnusedMaster(tx,resource,id);
+      await tx.auditLog.create({data:{actorId:admin.id,action:"DELETE_"+resource.toUpperCase(),resourceId:id}});
+    });
+  } catch(error) {
+    back(error instanceof MasterInUse?error.message:"Data tidak dapat dihapus karena masih digunakan atau tidak ditemukan.",true);
   }
-  await audit(admin.id,"DELETE_"+parsed.data.resource.toUpperCase(),parsed.data.id);
   revalidatePath("/"); revalidatePath("/bank-soal"); revalidatePath("/admin"); back("Data berhasil dihapus.");
 }
 

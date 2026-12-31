@@ -1,3 +1,5 @@
+import {ClearQuestionDraft} from "@/components/question-draft-frame";
+import {draftKey} from "@/lib/question-draft";
 import {SubmitButton} from "@/components/submit-button";
 import {FilterForm} from "@/components/filter-form";
 import Link from "next/link";
@@ -12,8 +14,8 @@ import { Feedback,PageNav,StatusBadge } from "@/components/workspace-controls";
 import { MathText } from "@/components/math-text";
 import { AdminQuestionEditorPage } from "@/components/admin-question-editor-page";
 
-export default async function QuestionManager({searchParams}:{searchParams:Promise<{edit?:string;q?:string;page?:string;status?:string;subject?:string;message?:string;error?:string}>}){
- await requireAdmin();
+export default async function QuestionManager({searchParams}:{searchParams:Promise<{draftSaved?:string;edit?:string;q?:string;page?:string;status?:string;subject?:string;message?:string;error?:string}>}){
+ const user=await requireAdmin();
  const p=await searchParams;
  if(p.edit){if(!z.string().uuid().safeParse(p.edit).success)notFound();return <AdminQuestionEditorPage id={p.edit} error={p.error}/>;}
  const q=cleanQuery(p.q),status=z.enum(["DRAFT","REVIEW","PUBLISHED"]).safeParse(p.status),subject=z.string().uuid().safeParse(p.subject).success?p.subject:"",limit=25;
@@ -22,7 +24,7 @@ export default async function QuestionManager({searchParams}:{searchParams:Promi
  const page=Math.min(pageNumber(p.page),Math.max(1,Math.ceil(total/limit)));
  const rows=await prisma.question.findMany({where,include:{subject:{select:{name:true}},educationLevel:{select:{name:true}},class:{select:{name:true}}},orderBy:[{updatedAt:"desc"},{id:"desc"}],skip:(page-1)*limit,take:limit});
  const href=(n:number)=>"/admin/soal?"+new URLSearchParams({q,status:status.success?status.data:"",subject:subject??"",page:String(n)});
- return <div className="dashboard-page">
+ return <div className="dashboard-page">{p.draftSaved==="1"&&<ClearQuestionDraft storageKey={draftKey("ADMIN",user.id)}/>} 
   <DashboardHeading title="Bank soal" description="Kelola soal yang tersedia, termasuk draf dan soal terbit." actions={<><Link className="btn btn-outline-secondary btn-sm" href="/admin/impor"><i className="fa-solid fa-file-import mr-2" aria-hidden="true"/>Impor Excel</Link><Link className="btn btn-primary btn-sm" href="/admin/soal/baru">+ Soal baru</Link></>}/>
   <Feedback error={p.error} message={p.message}/>
   <section className="dashboard-panel">

@@ -1,9 +1,10 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { cookies } from "next/headers";
+import {cookies,headers} from "next/headers";
 import { redirect } from "next/navigation";
 import { UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import {sessionDeviceLabel} from "@/lib/session-device";
 
 const COOKIE_NAME = "meraih_impian_session";
 export const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -15,7 +16,7 @@ export async function createSession(user: { id: string }) {
   const cookieStore = await cookies();
   const previous = cookieStore.get(COOKIE_NAME)?.value;
   if (previous) await prisma.authSession.deleteMany({ where: { tokenHash: tokenHash(previous) } });
-  await prisma.authSession.create({ data: { tokenHash: tokenHash(token), userId: user.id, expiresAt } });
+  await prisma.authSession.create({ data: { tokenHash: tokenHash(token), userId: user.id, expiresAt,deviceLabel:sessionDeviceLabel((await headers()).get("user-agent")??"") } });
   cookieStore.set(COOKIE_NAME, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", expires: expiresAt });
 }
 
@@ -44,4 +45,10 @@ export async function requireAdmin() {
   const session = await requireUser();
   if (session.role !== UserRole.ADMIN) redirect("/dashboard");
   return session;
+}
+
+
+export async function currentSessionHash(){
+ const token=(await cookies()).get(COOKIE_NAME)?.value;
+ return token&&/^[A-Za-z0-9_-]{43}$/.test(token)?tokenHash(token):null;
 }
