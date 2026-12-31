@@ -3,6 +3,9 @@ import { FilterForm } from "@/components/filter-form";
 import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { DemoPopup } from "@/components/demo-popup";
+import { getDemoPopupConfig } from "@/lib/demo-popup-config";
+import { getSession } from "@/lib/auth";
 
 const levelStyle: Record<string, { image?: string; description: string }> = {
   SD: { image: "/brand/levels/sd.webp", description: "Sekolah Dasar" },
@@ -73,8 +76,12 @@ export default async function HomePage() {
     prisma.siteSetting.findUnique({ where: { id: "main" } }),
   ]);
 
+  const demo = getDemoPopupConfig();
+  const showDemo = demo && !(await getSession());
+
   return (
     <>
+      {showDemo && <DemoPopup adminEmail={demo.adminEmail} teacherEmail={demo.teacherEmail} password={demo.password} />}
       {settings?.announcement && (
         <div
           className="alert alert-info mb-0 rounded-none border-0 text-center"
